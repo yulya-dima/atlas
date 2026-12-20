@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {hasPoint, exactPoint, routePoint, placeQuery, priceSource} = require('../atlas-ui.js');
 const geodata = require('./atlas-geodata.cjs');
+const {staticLinkPass}=require('./atlas-link-fixes.cjs');
 const root = path.join(__dirname, '..');
 const checkOnly = process.argv.includes('--check');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -253,6 +254,15 @@ for (const v of market.видео) {
   update('v/'+v.id+'.html', h => h.replaceAll('../m/'+oldMarket+'.html','../m/'+market.якорь+'.html')
     .replaceAll(oldMarketTitle,market.название).replaceAll(originalMarketTitle,market.название));
 }
+
+function write(file, after){
+  const abs=path.join(root,file);
+  if(fs.existsSync(abs)&&read(file)===after)return;
+  if(!checkOnly)fs.writeFileSync(abs,after,'utf8');
+  trackedChanges.push(file);
+  modified++;
+}
+staticLinkPass({root,read,update,write,places});
 
 console.log((checkOnly?'Out-of-sync files: ':'Updated static files: ')+modified);
 if (checkOnly && modified) { console.log(trackedChanges.slice(0,20).join('\n')); process.exitCode=1; }

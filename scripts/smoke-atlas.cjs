@@ -171,6 +171,19 @@ async function main(){
       assert(await b.eval(card+".querySelector('a[href*=\"destination=\"], [data-copy-taxi]')===null"));
     }
     console.log('PASS exact, approximate and unknown locations; clipboard pending, resolved, rejected and missing');
+    if(!overlay){
+      await nav('m/aeroport-tolmachevo.html');
+      await b.eval("document.querySelector('a[href=\"../g/novosibirsk.html\"]').click()");
+      await until(()=>b.eval("location.pathname.endsWith('/g/novosibirsk.html') && document.querySelector('h1')?.textContent.includes('Новосибирск')"),'Novosibirsk group');
+      assert(await b.eval("!!document.querySelector('a[href=\"../m/restoran-hochu-puri.html\"]')"));
+      await nav('m/fruktovaya-plantatsiya-fruit-garden.html');
+      assert(await b.eval("!!document.querySelector('a[href=\"../g/pattayya.html\"]')"));
+      await nav('m/seven-eleven.html');
+      assert(await b.eval("!!document.querySelector('a[href*=\"3FudmedeqIQ\"]') && !document.querySelector('.player').dataset.src.includes('4ab274cf1e249a12c0dc21a2bf8f9718')"));
+      await nav('v/3FudmedeqIQ.html');
+      assert(await b.eval("!!document.querySelector('a[href*=\"456239025\"]') && !document.querySelector('a[href*=\"4ab274cf1e249a12c0dc21a2bf8f9718\"]')"));
+      console.log('PASS mobile repaired city links and correct 7-Eleven episode links');
+    }
     const checkSlugs=[...new Set([...realGeoSlugs,...(overlay?[fixtureSlug]:[])])];
     const datasetPath=overlay&&fs.existsSync(path.join(overlay,'index.html'))?path.join(overlay,'index.html'):path.join(root,'index.html');
     const data=JSON.parse(fs.readFileSync(datasetPath,'utf8').match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
