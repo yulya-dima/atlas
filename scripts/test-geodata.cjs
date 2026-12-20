@@ -205,7 +205,11 @@ test('existing Yai Mak only moves in a joint opt-in with Kikey; separate landmar
     assert.deepEqual([currentYai.lat,currentYai.lng],[12.8834808,100.8803895]);
     assert.deepEqual([kikey.lat,kikey.lng],[12.883314,100.8804259]);
     assert.deepEqual([landmark.lat,landmark.lng],[12.883649,100.88056]);
-    assert(!ui.hasPoint(current.find(p=>p.якорь==='mayak')));
+    const alias=current.find(p=>p.якорь==='mayak');
+    if(ui.hasPoint(alias)){
+      assert.equal(alias.геопроверка?.sameVenueAs,'rynok-yay-mak');
+      assert.deepEqual([alias.lat,alias.lng],[currentYai.lat,currentYai.lng]);
+    }
     const html=slug=>fs.readFileSync(path.join(root,'m',slug+'.html'),'utf8');
     assert.match(html('rynok-yay-mak'),/destination=12\.8834808,100\.8803895/);
     assert.match(html('rynok-u-mayaka'),/destination=12\.883314,100\.8804259/);

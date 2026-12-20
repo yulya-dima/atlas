@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
 const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  doshaku: {fromCountry:'Россия',fromCity:'Владивосток',country:'Россия',city:'Биробиджан',region:'Еврейская автономная область',english:'U Kolyana cafe, Kirga, R-297'},
   'kafe-seo': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Krua Pak Nam Rayong Seafood'},
   'vts-restoran': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
   'kafe-tayskoy-kuhni': {fromCountry:'Россия',fromCity:'',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
@@ -18,13 +19,14 @@ const geographyCorrections = {
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
 const pass3Revisions = {
+  'kafe-u-kolyana': {from:[48.9058159,132.80585259999998], to:[48.905512,132.805915]},
   'c-bech': {from:[10.2899205,103.91387110000001], to:[10.03566869,104.02881481]},
   'ozero-s-lotosami-rayong': {from:[12.682766500000001,101.24890574999999], to:[12.6429633,101.5553638]},
   'nochnoy-rynok-dzhomten-s-melnitsey': {from:[12.8913718,100.87395409999999], to:[12.891451,100.873819]},
   'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
 };
-const pass3Types = {melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
-const reservedAccess = {'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const pass3Types = {suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
+const reservedAccess = {suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
 const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
 function isPass3Revision(row,p) {
   const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
@@ -186,7 +188,7 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
       if(!validSlug(row.slug)||seen.has(row.slug)||!current.has(row.slug))throw Error('Unknown or duplicate canonical slug');
       seen.add(row.slug);
       const original=current.get(row.slug), p=original.value;
-      if(approxArea(p)&&!(row.slug==='melnitsa'&&row.displayName&&row.displayNote))throw Error('A city/district is an area, not an exact route destination');
+      if(approxArea(p)&&!(Object.hasOwn(pass3Types,row.slug)&&row.displayName&&row.displayNote))throw Error('A city/district is an area, not an exact route destination');
       const geography=curatorGeography(row,p);
       if(!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180||(!row.lat&&!row.lon))throw Error('Invalid numeric latitude/longitude');
       const country=geography?.country||p.страна;
@@ -220,7 +222,7 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
       if(p.адрес&&p.адрес!==address)throw Error('An existing address differs; reconcile before import');
       const updated={...p,lat:row.lat,lng:row.lon,примерно:false,точность:'точно',адрес:address,геопроверка:proof};
       if(Object.hasOwn(pass3Types,row.slug))updated.тип=pass3Types[row.slug];
-      if(revised.has(row.slug)||Object.hasOwn(pass3Types,row.slug)||row.slug==='kafe-seo')updated.карта='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(row.lat+','+row.lon);
+      if(revised.has(row.slug)||Object.hasOwn(pass3Types,row.slug)||geography)updated.карта='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(row.lat+','+row.lon);
       if(displayName){
         updated.название=displayName;
         if(originalName!==displayName)updated.псевдонимы=[...new Set([...(p.псевдонимы||[]),originalName])];
