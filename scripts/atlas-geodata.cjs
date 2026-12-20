@@ -7,7 +7,27 @@ const {randomUUID} = require('node:crypto');
 const {hasPoint, exactPoint, historicalPoint} = require('../atlas-ui.js');
 const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
-const optionalKeys = ['displayName','displayNote','historical'];
+const optionalKeys = ['displayName','displayNote','historical','geography'];
+const geographyCorrections = {
+  'vts-restoran': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
+  'kafe-tayskoy-kuhni': {fromCountry:'Россия',fromCity:'',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
+  kitaygorod: {fromCountry:'Россия',fromCity:'Москва',country:'Россия',city:'Владивосток',region:'Приморье',historic:true},
+  'rynochnyy-kompleks': {fromCountry:'Россия',fromCity:'',country:'Россия',city:'Уссурийск',region:'Приморье'},
+  'kafe-mayak': {fromCountry:'Россия',fromCity:'Чита',country:'Россия',city:'Чернышевский район',region:'Забайкальский край',english:'Mayak Cafe, R-297 km 424'},
+  'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
+};
+const marketCorrection={
+  slug:'rynok-yay-mak', next:{lat:12.8834808,lng:100.8803895},
+  before:{lat:12.883313999999997,lng:100.88042589999999},
+  freedFor:'rynok-u-mayaka', id:'yai-mak-kikey-entrance-separation',
+  sources:[
+    'https://maps.app.goo.gl/ioUtxnNQE4YREQQf8',
+    'https://goo.gl/maps/iyTqezv5TZ4XX7xT6',
+    'https://pattayalife.net/archives/58192',
+    'https://thailandnavigator.com/directory/yai-mak-market'
+  ],
+  neighbors:['chulee-restaurant','grand-jomtien-palace','kafe-krokodil','kafe-minsk','massazh-nai-massazh-2','nana-12-massage','zet-bay-zing']
+};
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const json = v => JSON.stringify(v).replace(/</g,'\\u003c');
 const where = '<div class="card"><h2>Где это</h2>';
@@ -87,12 +107,57 @@ function isGenericSearch(value){
     || (/^(?:www\.)?yandex\.[a-z.]+$/.test(u.hostname)&&/^\/(?:search|maps)\/?$/.test(u.pathname)&&u.searchParams.has('text'));
 }
 const cell = p => p.lat.toFixed(5)+','+p.lng.toFixed(5);
-function inputPlan(html,input) {
+function placeGeography(p){
+  return {country:p.страна,city:p.город,cityIndex:p.гор,region:p.рег,locality:p.пункт,district:p.район || ''};
+}
+function curatorGeography(row,p){
+  if(!Object.hasOwn(row,'geography'))return null;
+  const approved=geographyCorrections[p.якорь];
+  const value=row.geography;
+  const from=p.геопроверка?.geography?.from || placeGeography(p);
+  if(!approved||!value||Array.isArray(value)||Object.keys(value).sort().join(',')!=='city,country'||
+     value.country!==approved.country||value.city!==approved.city||
+     from.country!==approved.fromCountry||from.city!==approved.fromCity){
+    throw Error('Geography correction is not approved for this Atlas venue');
+  }
+  if(!row.displayNote)throw Error('A location correction needs a public reviewed displayNote');
+  if(approved.historic&&row.historical!==true)throw Error('This location is historical; provide historical:true');
+  return {country:approved.country,city:approved.city,region:approved.region,from};
+}
+function checkedMarketCorrection(catalogue,input) {
+  const request=input.find(row=>row?.slug===marketCorrection.freedFor);
+  if(!request ||
+     typeof request.lat!=='number'||typeof request.lon!=='number'||
+     Math.abs(request.lat-marketCorrection.before.lat)>1e-8||Math.abs(request.lon-marketCorrection.before.lng)>1e-8||
+     /sameVenueAs:/.test(String(request.verificationNote||''))||request.historical===true){
+    throw Error('The one permitted existing coordinate correction requires an approved Kikey Plaza canonical row at the separate old entrance');
+  }
+  const original=catalogue.records.find(x=>x.value.якорь===marketCorrection.slug);
+  const old=original?.value;
+  if(!old||!exactPoint(old)||old.страна!=='Таиланд'||old.гор!=='Паттайя'){
+    throw Error('Existing Yai Mak state not recognized; no existing coordinate can be overwritten');
+  }
+  const {before,next}=marketCorrection;
+  if(old.lat===next.lat&&old.lng===next.lng&&old.геопроверка?.correctionId===marketCorrection.id)return null;
+  if(old.lat!==before.lat||old.lng!==before.lng||old.геопроверка?.correctionId){
+    throw Error('Yai Mak no longer has the expected original pin; reconcile separately');
+  }
+  const conflict=catalogue.records.find(({value:p})=>p!==old&&exactPoint(p)&&cell(p)===cell(next));
+  if(conflict)throw Error('Yai Mak corrected point conflicts with '+conflict.value.якорь);
+  const proof={...old.геопроверка,sourceUrls:marketCorrection.sources.map(publicSource),correctionId:marketCorrection.id};
+  return {original,updated:{...old,...next,геопроверка:proof}};
+}
+
+function inputPlan(html,input,{moveYaiMak=false}={}) {
   const catalogue=indexData(html);
   if(!Array.isArray(input))throw Error('Input must be an array of reviewed places');
   const current=new Map(catalogue.records.map(r=>[r.value.якорь,r]));
+  const correction=moveYaiMak?checkedMarketCorrection(catalogue,input):null;
+  const corrected=correction?[correction]:[];
   const taken=new Map();
-  for(const {value:p} of catalogue.records)if(exactPoint(p)) {
+  for(const record of catalogue.records){
+    const p=correction&&record===correction.original?correction.updated:record.value;
+    if(!exactPoint(p))continue;
     const k=cell(p);
     if(!taken.has(k))taken.set(k,[]);
     taken.get(k).push(p.якорь);
@@ -106,12 +171,18 @@ function inputPlan(html,input) {
       seen.add(row.slug);
       const original=current.get(row.slug), p=original.value;
       if(approxArea(p))throw Error('A city/district is an area, not an exact route destination');
+      const geography=curatorGeography(row,p);
       if(!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180||(!row.lat&&!row.lon))throw Error('Invalid numeric latitude/longitude');
-      if(countryBounds[p.страна]&&!countryBounds[p.страна](row))throw Error('Coordinate is far outside the stated country; verify values');
+      const country=geography?.country||p.страна;
+      if(countryBounds[country]&&!countryBounds[country](row))throw Error('Coordinate is far outside the stated country; verify values');
       const address=safeText(row.address,'public address',300,4);
       const verificationNote=safeText(row.verificationNote,'verification note linking the Atlas record to this venue',1000,18);
       if(!Array.isArray(row.sourceUrls)||!row.sourceUrls.length||row.sourceUrls.length>12)throw Error('Supply public source URL(s) identifying the exact venue');
       const sourceUrls=[...new Set(row.sourceUrls.map(publicSource))];
+      if(row.historical&&sourceUrls.some(source=>{
+        const u=new URL(source);
+        return /\/(?:maps\/dir|directions|route)(?:\/|$)/i.test(u.pathname)||['rtext','destination','daddr','end-lat','end-lon'].some(k=>u.searchParams.has(k));
+      }))throw Error('An archived place must cite evidence without a direct routing URL');
       if(sourceUrls.every(isGenericSearch))throw Error('A search result URL alone is not evidence of this exact venue');
       const displayName=Object.hasOwn(row,'displayName')?safeText(row.displayName,'reviewed display name',150,3):null;
       const displayNote=Object.hasOwn(row,'displayNote')?safeText(row.displayNote,'reviewed display note',500,12):null;
@@ -121,7 +192,7 @@ function inputPlan(html,input) {
       if(/(?:[A-Za-z]:[\\/]|file:\/\/|sandbox:|\/(?:tmp|mnt)\/)/i.test([displayName,displayNote].join(' ')))throw Error('Public display text must not contain local file paths');
       const sameVenue=[...verificationNote.matchAll(/\bsameVenueAs:([a-z0-9][a-z0-9-]*)\b/g)].map(m=>m[1]);
       if(sameVenue.length>1)throw Error('Use one canonical slug with sameVenueAs');
-      const proof={sourceUrls,...(sameVenue.length?{sameVenueAs:sameVenue[0]}:{}),...(displayName?{displayName,originalName}:{}),...(displayNote?{displayNote}:{}),...(row.historical?{historical:true}:{})};
+      const proof={sourceUrls,...(sameVenue.length?{sameVenueAs:sameVenue[0]}:{}),...(displayName?{displayName,originalName}:{}),...(displayNote?{displayNote}:{}),...(row.historical?{historical:true}:{}),...(geography?{geography}:{})};
       if(hasPoint(p)){
         if(exactPoint(p)&&p.lat===row.lat&&p.lng===row.lon&&p.адрес===address&&JSON.stringify(p.геопроверка)===JSON.stringify(proof)){
           skipped.push(row.slug); continue;
@@ -133,6 +204,11 @@ function inputPlan(html,input) {
       if(displayName){
         updated.название=displayName;
         if(originalName!==displayName)updated.псевдонимы=[...new Set([...(p.псевдонимы||[]),originalName])];
+      }
+      if(geography){
+        const {country,city,region}=geography;
+        Object.assign(updated,{страна:country,город:city,гор:city,рег:region,пункт:city,район:''});
+        if(geographyCorrections[row.slug].english)updated.en=geographyCorrections[row.slug].english;
       }
       planned.push({original,updated,sameVenue:sameVenue[0]||null});
     } catch (e) { issues.push(tag+': '+e.message); }
@@ -161,14 +237,19 @@ function inputPlan(html,input) {
   }
   if(issues.length)throw Error('Batch rejected; no files written:\n'+issues.join('\n'));
   let data=catalogue.text;
-  for(const {original,updated} of [...planned].sort((a,b)=>b.original.start-a.original.start)){
+  for(const {original,updated} of [...planned,...corrected].sort((a,b)=>b.original.start-a.original.start)){
     data=data.slice(0,original.start)+json(updated)+data.slice(original.end);
   }
-  const refreshed=html.slice(0,catalogue.start)+data+html.slice(catalogue.start+catalogue.text.length);
+  let refreshed=html.slice(0,catalogue.start)+data+html.slice(catalogue.start+catalogue.text.length);
+  if(planned.some(x=>x.updated.геопроверка.geography)){
+    const changedPlaces=JSON.parse(data);
+    const cities=catalogue.cities.map(city=>({...city,n:changedPlaces.filter(p=>cityHas(p,city)).length}));
+    refreshed=refreshed.replace(/^const CITIES\s*=\s*(\[[^\r\n]*\]);/m,()=> 'const CITIES = '+json(cities)+';');
+  }
   const before=summarize(catalogue.records.map(r=>r.value));
   const after=summarize(indexData(refreshed).records.map(r=>r.value));
   if(before.total!==after.total||before.missing-after.missing!==planned.length||after.exact-before.exact!==planned.length)throw Error('Unexpected catalogue delta; no files written');
-  return {before,after,index:refreshed,planned,skipped,cities:catalogue.cities};
+  return {before,after,index:refreshed,planned,corrected,skipped,cities:catalogue.cities};
 }
 
 function replaceDiv(h,opening,value) {
@@ -184,6 +265,23 @@ function replaceDiv(h,opening,value) {
   throw Error('Unclosed static location block');
 }
 const revisedLabel=(body,from,to)=>body.includes(to)?body:body.replaceAll(from,()=>to);
+function reviewedGeographyHtml(h,p,cities){
+  const from=p.геопроверка?.geography?.from;
+  if(!from)return h;
+  const old=esc([from.city,from.country].filter(Boolean).join(', '));
+  const now=esc([p.город,p.страна].filter(Boolean).join(', '));
+  h=h.replace(/<title>([^<]*)<\/title>/,(_,body)=>'<title>'+revisedLabel(body,old,now)+'</title>')
+    .replace(/<meta (property="og:title") content="([^"]*)"([^>]*)>/g,
+      (_,key,body,tail)=>'<meta '+key+' content="'+revisedLabel(body,old,now)+'"'+tail+'>')
+    .replace(/<div class="crumbs">[\s\S]*?<\/div>/,crumb=>revisedLabel(crumb,old,now));
+  const oldCity=cities.find(c=>c.имя===from.cityIndex&&c.страна===from.country);
+  const city=cities.find(c=>cityHas(p,c));
+  if(oldCity){
+    const link='<p><a class="btn" href="../g/'+oldCity.слаг+'.html">Все наши места: '+esc(oldCity.имя)+' →</a></p>';
+    h=h.replace(link,()=>city?'<p><a class="btn" href="../g/'+city.слаг+'.html">Все наши места: '+esc(city.имя)+' →</a></p>':'');
+  }
+  return h;
+}
 function reviewedStandalone(h,p) {
   const proof=p.геопроверка;
   if(proof.displayName){
@@ -212,7 +310,7 @@ function reviewedStandalone(h,p) {
   return h;
 }
 
-function placeHtml(h,p) {
+function placeHtml(h,p,cities=[]) {
   if(!p.геопроверка||!exactPoint(p))return h;
   const ll=p.lat+','+p.lng, y=p.lng+','+p.lat;
   const sources=p.геопроверка.sourceUrls.map(url=>{
@@ -233,8 +331,8 @@ function placeHtml(h,p) {
       '<a class="btn" href="https://yandex.ru/maps/?rtext=~'+ll+'&amp;rtt=auto">🧭 Маршрут в Яндексе</a>'+
       '<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'">🧭 Маршрут в Google</a>'+
       yTaxi+copy+'</div>';
-  const content=where+'<p><b>'+esc(p.адрес)+'</b></p>'+actions+'<details><summary>Источники координат</summary><ul>'+sources+'</ul></details></div>';
-  h=reviewedStandalone(h,p);
+  const content=where+(p.адрес?'<p><b>'+esc(p.адрес)+'</b></p>':'')+actions+'<details><summary>Источники координат</summary><ul>'+sources+'</ul></details></div>';
+  h=reviewedGeographyHtml(reviewedStandalone(h,p),p,cities);
   let updated=replaceDiv(h,where,content);
   if(updated===null) {
     const markers=['<div class="card"><h2>Смотреть в наших роликах</h2>','<p class="muted">Атлас мест канала','</main>'];
@@ -247,7 +345,12 @@ function placeHtml(h,p) {
   updated=updated.replace(geo,(_,payload)=>{
     const obj=JSON.parse(payload);
     if(!obj||Array.isArray(obj)||obj['@type']!=='TouristAttraction')throw Error('Unexpected place structured metadata: '+p.якорь);
-    obj.address={...obj.address,'@type':'PostalAddress',streetAddress:p.адрес};
+    obj.address={...obj.address,'@type':'PostalAddress',...(p.адрес?{streetAddress:p.адрес}:{})};
+    if(p.геопроверка.geography){
+      obj.address.addressLocality=p.город;
+      obj.address.addressCountry=p.страна;
+      obj.address.addressRegion=p.рег;
+    }
     obj.geo={'@type':'GeoCoordinates',latitude:p.lat,longitude:p.lng};
     if(p.геопроверка.displayName)obj.name=p.название;
     if(p.геопроверка.displayNote)obj.description=p.геопроверка.displayNote;
@@ -264,12 +367,16 @@ function placeHtml(h,p) {
 function reviewedLinks(h,places) {
   const bySlug=new Map(places.filter(p=>p.геопроверка?.displayName||p.геопроверка?.displayNote).map(p=>[p.якорь,p]));
   if(!bySlug.size)return h;
-  return h.replace(/(<a\b[^>]*\bhref="\.\.\/m\/([a-z0-9][a-z0-9-]*)\.html"[^>]*>[\s\S]*?<\/a>)(\s*<span class="muted">— с 0:00[^<]*<\/span>)?/g,
+  return h.replace(/(<a\b[^>]*\bhref="\.\.\/m\/([a-z0-9][a-z0-9-]*)\.html"[^>]*>[\s\S]*?<\/a>)(\s*<span class="muted">— [^<]*<\/span>)?/g,
     (full,anchor,slug,time)=>{
       const p=bySlug.get(slug);
       if(!p)return full;
       const text=p.геопроверка.displayName?revisedLabel(anchor,esc(p.геопроверка.originalName),esc(p.название)):anchor;
-      return text+(time&&p.геопроверка.displayNote?time.replace('— с 0:00','— ссылка с начала ролика'):time||'');
+      let meta=time||'';
+      if(p.геопроверка.displayNote)meta=meta.replace('— с 0:00','— ссылка с начала ролика');
+      const from=p.геопроверка.geography?.from;
+      if(from)meta=meta.replace(', '+esc(from.city||from.country)+'</span>',()=>', '+esc(p.город)+'</span>');
+      return text+meta;
     });
 }
 function reviewedVideos(places) {
@@ -285,16 +392,69 @@ function reviewedVideos(places) {
   return groups;
 }
 
+function cityHas(p,city){return p.гор===city.имя&&p.страна===city.страна;}
 function cityMembers(places,city){
-  return places.filter(p=>p.гор===city.имя&&p.страна===city.страна&&exactPoint(p)&&p.геопроверка);
+  return places.filter(p=>cityHas(p,city)&&exactPoint(p)&&p.геопроверка);
 }
+function cityMoves(places,city){
+  const moved=places.filter(p=>p.геопроверка?.geography);
+  const oldHere=p=>p.геопроверка.geography.from.cityIndex===city.имя&&p.геопроверка.geography.from.country===city.страна;
+  return {arrivals:moved.filter(p=>!oldHere(p)&&cityHas(p,city)),departures:moved.filter(p=>oldHere(p)&&!cityHas(p,city))};
+}
+function cityListings(h,moves,city,all){
+  if(!moves.arrivals.length&&!moves.departures.length)return h;
+  const affected=new Set([...moves.arrivals,...moves.departures].map(p=>p.папка));
+  const leaving=new Set(moves.departures.map(p=>p.якорь));
+  const tiles=/<a\b[^>]*class="tile"[^>]*href="\.\.\/m\/([a-z0-9][a-z0-9-]*)\.html"[^>]*>[\s\S]*?<\/a>/g;
+  const rows=/<li><a\b[^>]*href="\.\.\/m\/([a-z0-9][a-z0-9-]*)\.html"[^>]*>[\s\S]*?<\/li>/g;
+  h=h.replace(tiles,(html,slug)=>leaving.has(slug)?'':html).replace(rows,(html,slug)=>leaving.has(slug)?'':html);
+  const cityData=all.filter(p=>cityHas(p,city));
+  const count=cityData.length;
+  const films=new Set(cityData.flatMap(p=>p.видео.map(v=>v.id))).size;
+  const recommendations=cityData.filter(p=>p.оценка==='советуем').length;
+  const countLabel=N=>N%10===1 && N%100!==11?'место':N%10>=2&&N%10<=4&&(N%100<12||N%100>14)?'места':'мест';
+  let statsReplacements=0;
+  h=h.replace(/<div class="stats"><span><b>\d+<\/b> (?:место|места|мест)<\/span><span><b>\d+<\/b> роликов<\/span><span><b>\d+<\/b> советуем<\/span><\/div>/g,()=>{
+    statsReplacements++;
+    return '<div class="stats"><span><b>'+count+'</b> '+countLabel(count)+'</span><span><b>'+films+'</b> роликов</span><span><b>'+recommendations+'</b> советуем</span></div>';
+  });
+  if(statsReplacements!==1)throw Error('Missing city counters in '+city.слаг);
+  h=h.replace(/(<title>[^<]*? — )\d+ (?:место|места|мест)(?=\s\|)/,(_,start)=>start+count+' '+countLabel(count))
+    .replace(/(<meta property="og:title" content="[^"]*? — )\d+ (?:место|места|мест)(?=\s\|)/,(_,start)=>start+count+' '+countLabel(count))
+    .replace(/(<meta (?:name="description"|property="og:description") content="[^"]*? и )\d+ (?:место|места|мест)( в городе [^"]*? из )\d+( роликов)/g,
+      (_,start,middle,end)=>start+count+' '+countLabel(count)+middle+films+end)
+    .replace(/<h2>Все места — \d+<\/h2>/,()=>'<h2>Все места — '+count+'</h2>');
+  const categories=/<details><summary>([^<]+) — \d+<\/summary><ul>([\s\S]*?)<\/ul><\/details>/g;
+  const matched=new Set();
+  h=h.replace(categories,(full,label,body)=>{
+    const folder=[...affected].find(name=>esc(name)===label);
+    if(!folder)return full;
+    matched.add(folder);
+    for(const p of moves.arrivals.filter(p=>p.папка===folder)){
+      if(!body.includes('href="../m/'+p.якорь+'.html"')){
+        body+='<li><a href="../m/'+esc(p.якорь)+'.html">'+esc(p.название)+'</a>'+
+          (historicalPoint(p)?' <span class="muted">архив</span>':'')+'</li>';
+      }
+    }
+    const items=cityData.filter(p=>p.папка===folder).length;
+    return items?'<details><summary>'+label+' — '+items+'</summary><ul>'+body+'</ul></details>':'';
+  });
+  if([...affected].some(folder=>!matched.has(folder)))throw Error('Expected city categories not found in '+city.слаг);
+  if(affected.has('Еда')){
+    h=h.replace(/<h2>Где поесть — \d+<\/h2>/,()=>'<h2>Где поесть — '+cityData.filter(p=>p.папка==='Еда').length+'</h2>');
+  }
+  return h;
+}
+
 function cityHtml(h, places, city) {
-  const markers=cityMembers(places,city);
-  if(!markers.length)return h;
+  const markers=cityMembers(places,city), moves=cityMoves(places,city);
+  const departures=new Set(moves.departures.map(p=>p.якорь));
+  if(!markers.length&&!departures.size)return h;
+  h=cityListings(h,moves,city,places);
   const layer=/(\bvar\s+t\s*=\s*)(\[\[[^\r\n]*?\]\]|\[\])(?=\s*[,;])/g;
   if([...h.matchAll(layer)].length!==1)throw Error('City map layer not found: '+city.слаг);
   return h.replace(layer,(full,prefix,payload)=>{
-    const before=JSON.parse(payload), after=[...before];
+    const before=JSON.parse(payload), after=before.filter(pin=>!departures.has(pin[3]));
     for(const p of markers){
       const pin=[p.lat,p.lng,p.название+(historicalPoint(p)?' · архив':''),p.якорь];
       const i=after.findIndex(row=>row[3]===p.якорь);
@@ -304,25 +464,58 @@ function cityHtml(h, places, city) {
   });
 }
 
-function planFiles(input,workspace=root) {
+function distance(a,b){
+  const rad=Math.PI/180;
+  const x=Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lng-b.lng)*rad/2)**2;
+  return 12742*Math.asin(Math.sqrt(Math.min(1,x)));
+}
+const distanceLabel=d=>d<1?Math.round(d*1000)+' м':d<10?d.toFixed(1).replace('.',',')+' км':Math.round(d)+' км';
+const nearbyOpen='<div class="card"><h2>Рядом из нашего атласа</h2>';
+function marketDistances(h,p,places){
+  const yai=places.find(x=>x.якорь===marketCorrection.slug&&x.геопроверка?.correctionId===marketCorrection.id);
+  if(!yai||!exactPoint(p)||historicalPoint(p))return h;
+  if(p.якорь===yai.якорь){
+    const nearest=places.filter(x=>x.якорь!==p.якорь&&x.страна===p.страна&&exactPoint(x)&&!historicalPoint(x))
+      .map(x=>[x,distance(p,x)]).filter(([,d])=>d>=0.001).sort((a,b)=>a[1]-b[1]).slice(0,5);
+    const block=nearbyOpen+'<ul>'+nearest.map(([x,d])=>'<li><a href="'+esc(x.якорь)+'.html">'+esc(x.название)+'</a> <span class="muted">— '+distanceLabel(d)+'</span></li>').join('')+'</ul></div>';
+    return replaceDiv(h,nearbyOpen,block)??h.replace('<p class="muted">Атлас мест канала',()=>block+'<p class="muted">Атлас мест канала');
+  }
+  if(!marketCorrection.neighbors.includes(p.якорь))return h;
+  const d=distance(p,yai);
+  return replaceDiv(h,nearbyOpen,block=>block.replace(/(<a href="rynok-yay-mak\.html">[^<]*<\/a> <span class="muted">— )[^<]+(<\/span>)/,
+    (_,before,after)=>before+distanceLabel(d)+after))??h;
+}
+
+function planFiles(input,workspace=root,options={}) {
   const place=(file)=>{
     const loc=path.join(workspace,file), real=fs.realpathSync(loc), base=fs.realpathSync(workspace);
     if(!real.startsWith(base+path.sep)||!fs.lstatSync(loc).isFile())throw Error('Not a regular Atlas file: '+file);
     return {file,loc,before:fs.readFileSync(loc,'utf8')};
   };
-  const entry=place('index.html'), plan=inputPlan(entry.before,input);
+  const entry=place('index.html'), plan=inputPlan(entry.before,input,options);
   const files=[];
-  if(plan.planned.length){
+  const changes=[...plan.planned,...plan.corrected];
+  if(changes.length){
     files.push({...entry,after:plan.index});
-    for(const {updated:p} of plan.planned){
+    const imported=changes.map(row=>row.updated), finalCatalogue=indexData(plan.index);
+    const places=finalCatalogue.records.map(row=>row.value);
+    for(const p of imported){
       const doc=place('m/'+p.якорь+'.html');
-      files.push({...doc,after:placeHtml(doc.before,p)});
+      files.push({...doc,after:marketDistances(placeHtml(doc.before,p,plan.cities),p,places)});
     }
-    const imported=plan.planned.map(row=>row.updated);
-    for(const city of plan.cities){
-      if(!cityMembers(imported,city).length)continue;
+    if(plan.corrected.length){
+      for(const slug of marketCorrection.neighbors){
+        const p=places.find(p=>p.якорь===slug);
+        if(!p||imported.some(row=>row.якорь===slug))continue;
+        const doc=place('m/'+slug+'.html');
+        files.push({...doc,after:marketDistances(doc.before,p,places)});
+      }
+    }
+    for(const city of finalCatalogue.cities){
+      const pins=cityMembers(imported,city), moves=cityMoves(imported,city);
+      if(!pins.length&&!moves.arrivals.length&&!moves.departures.length)continue;
       const doc=place('g/'+city.слаг+'.html');
-      files.push({...doc,after:reviewedLinks(cityHtml(doc.before,imported,city),cityMembers(imported,city))});
+      files.push({...doc,after:reviewedLinks(cityHtml(doc.before,places,city),pins)});
     }
     for(const [id,rows] of reviewedVideos(imported)){
       const doc=place('v/'+id+'.html');
@@ -372,13 +565,13 @@ function cli(args) {
     console.log(JSON.stringify(all.slice(from,to),null,2));
     return;
   }
-  if(!['plan','apply'].includes(cmd)||args.length!==2||args[0]!=='--input')throw Error('Use inventory | candidates [--start N --end N] | plan --input FILE | apply --input FILE');
-  const plan=planFiles(JSON.parse(fs.readFileSync(args[1],'utf8').replace(/^\uFEFF/,'')));
+  if(!['plan','apply'].includes(cmd)||args[0]!=='--input'||!(args.length===2||args.length===3&&args[2]==='--move-yai-mak'))throw Error('Use inventory | candidates [--start N --end N] | plan/apply --input FILE [--move-yai-mak]');
+  const plan=planFiles(JSON.parse(fs.readFileSync(args[1],'utf8').replace(/^\uFEFF/,'')),root,{moveYaiMak:args[2]==='--move-yai-mak'});
   if(cmd==='apply')writeFiles(plan.files);
   console.log(JSON.stringify({mode:cmd,before:plan.before,after:plan.after,applied:cmd==='apply'?plan.planned.length:0,
-    candidates:plan.planned.map(x=>x.updated.якорь),unchanged:plan.skipped,files:plan.files.map(f=>f.file)},null,2));
+    candidates:plan.planned.map(x=>x.updated.якорь),correctedExisting:plan.corrected.map(x=>x.updated.якорь),unchanged:plan.skipped,files:plan.files.map(f=>f.file)},null,2));
 }
-module.exports={indexData,candidates,inputPlan,summarize,placeHtml,cityHtml,cityMembers,reviewedLinks,reviewedVideos,planFiles,writeFiles};
+module.exports={indexData,candidates,inputPlan,summarize,placeHtml,cityHtml,cityMembers,cityMoves,reviewedLinks,reviewedVideos,marketDistances,planFiles,writeFiles};
 if(require.main===module){
   try{cli(process.argv.slice(2));}catch(e){console.error(e.message);process.exitCode=1;}
 }

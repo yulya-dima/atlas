@@ -11,6 +11,7 @@ const root = path.join(__dirname, '..');
 const checkOnly = process.argv.includes('--check');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const index = read('index.html');
+const atlasCities=geodata.indexData(index).cities;
 const places = JSON.parse(index.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
 const bySlug = new Map(places.map(p => [p.якорь, p]));
 let modified = 0;
@@ -137,7 +138,7 @@ for (const p of places) {
           (sourceText?' <small class="muted">('+esc(sourceText)+')</small>':'')+'</li>';
       }).join('')+'</ul></div>');
     }
-    if (p.геопроверка) h=geodata.placeHtml(h,p);
+    if (p.геопроверка) h=geodata.placeHtml(h,p,atlasCities);
     if (p.адрес && exactPoint(p) && !p.геопроверка) {
       h=divBlock(h,whereHeading,() => exactWhere(p));
       if (!h.includes('../atlas-ui.js')) h=h.replace('</head>',sharedCopyScript+'</head>');
@@ -150,6 +151,7 @@ for (const p of places) {
       if (h.includes(nearbyHeading)) h=divBlock(h,nearbyHeading,() => exactNearby(p));
       else h=h.replace('<p class="muted">Атлас мест канала',()=>exactNearby(p)+'<p class="muted">Атлас мест канала');
     }
+    h=geodata.marketDistances(h,p,places);
     if (p !== market) return h;
     h=h.replaceAll(originalMarketTitle,p.название).replaceAll('Бангкок, Таиланд','Самутсонгкхрам, Таиланд');
     h=h.replace(/<meta (name="description"|property="og:description") content="[^"]*">/g,
@@ -232,9 +234,9 @@ update('g/bangkok.html', source => {
   });
   return h;
 });
-for (const city of geodata.indexData(index).cities) {
-  const pins=geodata.cityMembers(places,city);
-  if(pins.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),pins));
+for (const city of atlasCities) {
+  const pins=geodata.cityMembers(places,city), moves=geodata.cityMoves(places,city);
+  if(pins.length||moves.arrivals.length||moves.departures.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),pins));
 }
 for(const [id,p] of geodata.reviewedVideos(places)) update('v/'+id+'.html',h=>geodata.reviewedLinks(h,p));
 for (const v of market.видео) {

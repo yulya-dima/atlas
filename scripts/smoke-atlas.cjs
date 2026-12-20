@@ -181,7 +181,7 @@ async function main(){
       assert(!Object.hasOwn(sampled.геопроверка,'verificationNote'),'raw evidence stays outside public HTML');
       await nav('#'+slug);
       await until(()=>b.eval(mapVisible+' && '+card+".querySelector('h2')?.textContent==="+JSON.stringify(sampled.название)),'verified point on Atlas '+slug);
-      assert(await b.eval(card+'.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
+      if(sampled.адрес)assert(await b.eval(card+'.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
       const destination='a[href*="destination='+sampled.lat+','+sampled.lng+'"]';
       if(sampled.геопроверка.historical){
         assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));
@@ -196,7 +196,7 @@ async function main(){
       }
       await nav('m/'+slug+'.html');
       assert(await b.eval("document.querySelector('h1').textContent==="+JSON.stringify(sampled.название)));
-      assert(await b.eval('document.body.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
+      if(sampled.адрес)assert(await b.eval('document.body.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
       const stored=await b.eval('JSON.parse(document.querySelector(\'script[type="application/ld+json"]\').textContent).geo');
       assert.deepEqual([stored.latitude,stored.longitude],[sampled.lat,sampled.lng]);
       if(sampled.геопроверка.historical){

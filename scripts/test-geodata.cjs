@@ -141,3 +141,96 @@ test('historical geodata retains a known map point but opts out of precise navig
   assert(geo.cityHtml(pins,[p],fixtureCity).includes('Fixture shop · архив'));
   assert.throws(()=>geo.inputPlan(publish([p0,other]),[{...fake,lat:other.lat,lon:other.lng,historical:true,verificationNote:fake.verificationNote+' sameVenueAs:canonical'}]),/conflicting historical/);
 });
+
+test('only approved relocations update verified city and country labels, and remove old static city membership',()=>{
+  const root=path.join(__dirname,'..'), entrypoint=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const catalogue=geo.indexData(entrypoint);
+  const expected={'vts-restoran':'Новосибирск','kafe-tayskoy-kuhni':'Новосибирск','kitaygorod':'Владивосток'};
+  const verified=catalogue.records.map(r=>r.value).filter(p=>expected[p.якорь]&&p.геопроверка?.geography);
+  if(verified.length){
+    for(const p of verified){
+      assert.equal(p.страна,'Россия'); assert.equal(p.город,expected[p.якорь]);
+      const html=fs.readFileSync(path.join(root,'m',p.якорь+'.html'),'utf8');
+      assert(html.match(/<title>(.*?)<\/title>/)?.[1].includes(p.город+', Россия'));
+      assert(html.includes('Исходное описание (до сверки)'));
+      if(p.якорь==='kitaygorod'){assert(ui.historicalPoint(p));assert(!/rtext=|destination=|data-atlas-copy/.test(html));}
+    }
+    if(verified.some(p=>p.якорь==='vts-restoran'))assert(!fs.readFileSync(path.join(root,'g/pattayya.html'),'utf8').includes('m/vts-restoran.html'));
+    if(verified.some(p=>p.якорь==='kitaygorod'))assert(fs.readFileSync(path.join(root,'g/vladivostok.html'),'utf8').includes('m/kitaygorod.html'));
+    return;
+  }
+  const arrivals=[
+    {...fake,slug:'vts-restoran',lat:54.983781,lon:82.895951,address:'Synthetic Novosibirsk fixture',displayName:'VietFood Bumbum',
+     displayNote:'Confirmed from the video in Novosibirsk, not Pattaya.',geography:{country:'Россия',city:'Новосибирск'},
+     verificationNote:fake.verificationNote+' sameVenueAs:kafe-tayskoy-kuhni'},
+    {...fake,slug:'kafe-tayskoy-kuhni',lat:54.983781,lon:82.895951,address:'Synthetic Novosibirsk fixture',displayName:'VietFood Bumbum',
+     displayNote:'Confirmed from the video in Novosibirsk.',geography:{country:'Россия',city:'Новосибирск'}},
+    {...fake,slug:'kitaygorod',lat:43.11555,lon:131.88888,address:'Synthetic Vladivostok archive fixture',displayName:'Китайгород',
+     displayNote:'Исторический рынок во Владивостоке по исходному выпуску.',geography:{country:'Россия',city:'Владивосток'},historical:true}
+  ];
+  const plan=geo.planFiles(arrivals);
+  assert.equal(plan.before.missing-plan.after.missing,3);
+  const old=geo.indexData(entrypoint), final=geo.indexData(plan.index);
+  assert.deepEqual(final.records.map(p=>p.value.якорь),old.records.map(p=>p.value.якорь));
+  const readFile=file=>plan.files.find(f=>f.file===file);
+  const unchangedPlace=old.records.find(p=>p.value.якорь==='vts-restoran').value;
+  const reviewedPlace=final.records.find(p=>p.value.якорь==='vts-restoran').value;
+  assert.equal(reviewedPlace.страна,'Россия');
+  assert.equal(reviewedPlace.город,'Новосибирск');
+  assert.equal(reviewedPlace.en,'VietFood Bumbum, Novosibirsk');
+  assert.equal(reviewedPlace.отзыв,unchangedPlace.отзыв);
+  assert.deepEqual(reviewedPlace.видео,unchangedPlace.видео);
+  assert.match(readFile('m/vts-restoran.html').after,/<title>VietFood Bumbum — Новосибирск, Россия/);
+  assert.match(readFile('m/vts-restoran.html').after,/<div class="crumbs">[^<]*<a href="[^"]+">[^<]*<\/a> · Новосибирск, Россия/);
+  assert.match(readFile('v/W9rSQRpMs4Q.html').after,/vts-restoran\.html">VietFood Bumbum<\/a> <span class="muted">— с 13:46, Новосибирск<\/span>/);
+  assert.match(readFile('v/3_cAZuRPkp8.html').after,/kitaygorod\.html">Китайгород<\/a> <span class="muted">— с 2:05, Владивосток<\/span>/);
+  assert(!readFile('g/pattayya.html').after.includes('m/vts-restoran.html'));
+  assert(readFile('g/vladivostok.html').after.includes('m/kitaygorod.html'));
+  assert.equal(final.cities.find(c=>c.слаг==='pattayya').n,old.cities.find(c=>c.слаг==='pattayya').n-1);
+  assert.equal(final.cities.find(c=>c.слаг==='vladivostok').n,old.cities.find(c=>c.слаг==='vladivostok').n+1);
+  assert(!readFile('m/kitaygorod.html').after.includes('rtext='));
+  assert(!readFile('m/kitaygorod.html').after.includes('destination='));
+  for(const name of ['pattayya','vladivostok']){
+    const c=final.cities.find(v=>v.слаг===name), s=readFile('g/'+name+'.html').after;
+    assert.equal(geo.cityHtml(s,final.records.map(p=>p.value),c),s);
+  }
+  assert.throws(()=>geo.inputPlan(entrypoint,[{...arrivals[2],historical:false}]),/historical:true/);
+  assert.throws(()=>geo.inputPlan(entrypoint,[{...arrivals[0],geography:{country:'Россия',city:'Москва'}}]),/not approved/);
+});
+test('existing Yai Mak only moves in a joint opt-in with Kikey; separate landmark and unapproved alias untouched',()=>{
+  const root=path.join(__dirname,'..'), entry=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const current=geo.indexData(entry).records.map(r=>r.value), currentYai=current.find(p=>p.якорь==='rynok-yay-mak');
+  if(currentYai?.геопроверка?.correctionId){
+    const kikey=current.find(p=>p.якорь==='rynok-u-mayaka'), landmark=current.find(p=>p.якорь==='mayak-v-dzhomtene');
+    assert.deepEqual([currentYai.lat,currentYai.lng],[12.8834808,100.8803895]);
+    assert.deepEqual([kikey.lat,kikey.lng],[12.883314,100.8804259]);
+    assert.deepEqual([landmark.lat,landmark.lng],[12.883649,100.88056]);
+    assert(!ui.hasPoint(current.find(p=>p.якорь==='mayak')));
+    const html=slug=>fs.readFileSync(path.join(root,'m',slug+'.html'),'utf8');
+    assert.match(html('rynok-yay-mak'),/destination=12\.8834808,100\.8803895/);
+    assert.match(html('rynok-u-mayaka'),/destination=12\.883314,100\.8804259/);
+    assert(html('rynok-yay-mak').includes('rynok-u-mayaka.html'));
+    return;
+  }
+  const row={...fake,slug:'rynok-u-mayaka',lat:12.883314,lon:100.8804259,address:'Synthetic Kikey fixture',
+    displayName:'Kikey Plaza Night Market',displayNote:'Один из отдельных рынков в исходном видео.'};
+  assert.throws(()=>geo.inputPlan(entry,[row]),/Same pin/);
+  assert.throws(()=>geo.inputPlan(entry,[{...row,slug:'mayak'}],{moveYaiMak:true}),/requires an approved Kikey Plaza canonical row/);
+  const plan=geo.planFiles([row],path.join(__dirname,'..'),{moveYaiMak:true});
+  assert.equal(plan.planned.length,1);
+  assert.deepEqual(plan.corrected.map(x=>x.updated.якорь),['rynok-yay-mak']);
+  assert.equal(plan.after.missing,plan.before.missing-1);
+  const old=geo.indexData(entry), final=geo.indexData(plan.index);
+  for(const slug of ['mayak','mayak-v-dzhomtene','chiang-mai-elephant-village']){
+    assert.deepEqual(final.records.find(x=>x.value.якорь===slug).value,old.records.find(x=>x.value.якорь===slug).value);
+  }
+  const exact=slug=>final.records.find(x=>x.value.якорь===slug).value;
+  assert.deepEqual([exact('rynok-yay-mak').lat,exact('rynok-yay-mak').lng],[12.8834808,100.8803895]);
+  assert.deepEqual([exact('rynok-u-mayaka').lat,exact('rynok-u-mayaka').lng],[12.883314,100.8804259]);
+  const m=slug=>plan.files.find(f=>f.file==='m/'+slug+'.html').after;
+  assert.match(m('rynok-yay-mak'),/destination=12\.8834808,100\.8803895/);
+  assert.match(m('rynok-u-mayaka'),/destination=12\.883314,100\.8804259/);
+  assert(m('rynok-yay-mak').includes('rynok-u-mayaka.html'));
+  assert(plan.files.some(f=>f.file==='m/kafe-minsk.html'));
+  assert.deepEqual(geo.inputPlan(plan.index,[row],{moveYaiMak:true}).skipped,['rynok-u-mayaka']);
+});
