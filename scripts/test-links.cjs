@@ -51,3 +51,28 @@ test('deleted RUTUBE links are absent, alternate buttons/players preserve the ep
   assert.match(read('v/TiaBMm2OJpo.html'),/0094f5ad9dc209b243c0c02e42324a2d/);
   assert.match(read('m/ban-phe-pier.html'),/на материке/);
 });
+
+test('verified landmarks use their real coordinates without promising vehicle access',()=>{
+  const latest={
+    'karamelnye-gory':[40.876914,49.1975123,'baku'],
+    'plyazh-ao-pakarang':[12.5250375,101.4452344,'rayong'],
+    'pirs-tavaen-ko-lan':[12.9274895,100.7750083,'pattayya'],
+    'kafe-amazon':[12.6831925,101.1161421,'rayong'],
+    'win-wonders':[10.338,103.85449,'fukuok']
+  };
+  for(const [slug,[lat,lon,city]] of Object.entries(latest)){
+    const row=bySlug.get(slug),page=read('m/'+slug+'.html');
+    assert.deepEqual([row.lat,row.lng],[lat,lon]);
+    assert.equal(row.геопроверка.access,'map');
+    assert.doesNotMatch(page,/maps\/dir|rtext=|data-copy-taxi/);
+    const geo=JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).geo;
+    assert.deepEqual([geo.latitude,geo.longitude],[lat,lon]);
+    assert(read('g/'+city+'.html').includes(JSON.stringify([lat,lon,row.название,slug])));
+  }
+  assert.equal(bySlug.get('kafe-amazon').город,'Районг');
+  assert.doesNotMatch(read('g/pattayya.html'),/kafe-amazon\.html|,"kafe-amazon"/);
+  assert.match(read('m/kafe-amazon.html'),/href="\.\.\/g\/rayong\.html"/);
+  assert.match(read('m/kafe-dunin.html'),/Китайского рынка в Уссурийске/);
+  assert.doesNotMatch(read('m/kafe-dunin.html'),/на рынке во Владивостоке/);
+  assert.match(bySlug.get('win-wonders').отзыв,/гондоле катались уже в Grand World/);
+});

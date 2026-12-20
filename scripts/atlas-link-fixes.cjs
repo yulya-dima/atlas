@@ -28,6 +28,10 @@ const citySamples = {
 };
 const relocated = new Set(['fruktovaya-plantatsiya-fruit-garden','chiang-mai-elephant-village']);
 const descriptions = {
+  "win-wonders": ["Win Wonders — необычное место на Фукуоке, напоминающее Европу. Красивый парк с гондолами и фонтанами, хорошее место для фото. Шоу русалок оказалось дорогим и не впечатляющим, поэтому мы его пропустили.","В начале выпуска обсуждаем вход в парк VinWonders и шоу русалок. На шоу мы не пошли. По каналам на гондоле катались уже в Grand World."],
+  "kafe-amazon": ["Кафе Amazon в Паттайе","Кафе Amazon в саду тюльпанов в Районге"],
+  "plyazh-ao-pakarang": ["Ао Пакаранг — дальний пляж острова Ко Самет, рядом с территорией отеля Kira Beach Resort.","Ао Пакаранг — пляж на южной оконечности Ко Самета, рядом с Nimmanoradee Resort."],
+  "kafe-dunin": ["Кафе Дунин — уютная точка питания на рынке во Владивостоке.","Кафе «Дунин» — небольшое кафе у Китайского рынка в Уссурийске."],
   'fruktovaya-plantatsiya-fruit-garden': ['Fruit Garden под Чианг Маи','Pumin Fruit Garden под Паттайей'],
   'chiang-mai-elephant-village':['В деревне Чианг Май Элефант Вилладж мы оказались','В Hill Tribe Village под Паттайей мы оказались'],
   'ban-phe-pier':['Ban Phe Pier — небольшой пирс на острове Самет в Таиланде. Отсюда отправляются лодки к пляжам острова. Мы пользовались им для перемещения по острову.','Пирс Бан Пхе находится на материке, в провинции Районг. Отсюда отправляются лодки на остров Ко Самет.']
@@ -51,6 +55,11 @@ function correctCatalogue(record) {
   if (record.геопроверка?.sourceUrls) record.геопроверка.sourceUrls=record.геопроверка.sourceUrls.map(updatedEvidence);
   const text=descriptions[record.якорь];
   if(text && record.отзыв) record.отзыв=record.отзыв.replace(...text);
+  if(record.якорь==='kafe-dunin'){
+    record.en='Dunin Cafe, Ussuriysk';
+    record.карта='https://www.google.com/maps/search/?api=1&query=43.825882799999995%2C131.9508182';
+  }
+  if(record.якорь==='win-wonders') record.en='VinWonders Phú Quốc';
   return record;
 }
 function correctStatic(file,h,bySlug) {

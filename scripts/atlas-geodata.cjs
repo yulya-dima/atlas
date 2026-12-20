@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
 const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  'kafe-amazon': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Café Amazon, Flora Exhibition Hall, Rayong'},
   "slonove-shou-na-plyazhe": {fromCountry:"Таиланд",fromCity:"Паттайя",country:"Таиланд",city:"Ко Чанг и Ко Куд",region:"Ко Чанг, Трат",english:"Kai Bae Beach foot access, Koh Chang"},
   levadiya: {fromCountry:"Россия",fromCity:"",country:"Россия",city:"Ливадия",region:"Приморский край",english:"Livadiya, turnoff to Yuzhno-Morskoy"},
   "fruktovyy-sad": {fromCountry:"Таиланд",fromCity:"Чианг Май",country:"Таиланд",city:"Паттайя",region:"Паттайя",english:"Thai houses, Hill Tribe Village Pattaya"},
@@ -24,6 +25,11 @@ const geographyCorrections = {
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
 const pass3Revisions = {
+  "karamelnye-gory": {from:[40.31416615,49.586388899999996],to:[40.876914,49.1975123]},
+  "kafe-amazon": {from:[12.682766500000001,101.24890574999999],to:[12.6831925,101.1161421]},
+  "plyazh-ao-pakarang": {from:[12.552339550000001,101.45601715],to:[12.5250375,101.4452344]},
+  "pirs-tavaen-ko-lan": {from:[12.917555949999997,100.77830544999999],to:[12.9274895,100.7750083]},
+  "win-wonders": {from:[10.228845399999999,103.957424],to:[10.338,103.85449]},
   "baza-otdyha": {from:[50.836257,88.49704505],to:[50.306172,87.612004]},
   "baza-u-mihalycha": {from:[51.388692299999995,85.9938912],to:[50.473452,87.622177]},
   "istochnik-vody": {from:[50.836257,88.49704505],to:[50.2799254,87.6818361]},
@@ -38,7 +44,7 @@ const pass3Revisions = {
   'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
 };
 const pass3Types = {"supermarket-king":"супермаркет","levadiya":"улица","kafka":"кафе и ресторан","metro-bangkoka":"метро","chiang-mai-elephant-village":"парк и сад","tuktuki":"отель","kafe-7-seas":"кафе и ресторан","wing-street":"пирс и паром","seni-fc":"магазин",dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
-const reservedAccess = {"baza-otdyha":"map","baza-u-mihalycha":"map","istochnik-vody":"map","slonove-shou-na-plyazhe":"map","supermarket-king":"walk","levadiya":"map","kafka":"map","metro-bangkoka":"walk","fruktovyy-sad":"map","chiang-mai-elephant-village":"map","tuktuki":"map","kafe-7-seas":"walk","pirs-bali-hay":"walk","wing-street":"walk","seni-fc":"walk",'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const reservedAccess = {"karamelnye-gory":"map","kafe-amazon":"map","plyazh-ao-pakarang":"map","pirs-tavaen-ko-lan":"map","win-wonders":"map","baza-otdyha":"map","baza-u-mihalycha":"map","istochnik-vody":"map","slonove-shou-na-plyazhe":"map","supermarket-king":"walk","levadiya":"map","kafka":"map","metro-bangkoka":"walk","fruktovyy-sad":"map","chiang-mai-elephant-village":"map","tuktuki":"map","kafe-7-seas":"walk","pirs-bali-hay":"walk","wing-street":"walk","seni-fc":"walk",'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
 const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
 function isPass3Revision(row,p) {
   const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
