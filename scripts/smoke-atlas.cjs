@@ -186,8 +186,15 @@ async function main(){
       if(sampled.геопроверка.historical){
         assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));
         assert(await b.eval(card+".textContent.includes('Архивная точка')"));
+      }else if(sampled.геопроверка.access==='map'){
+        assert(await b.eval('!'+(card)+'.querySelector('+JSON.stringify(noRoute)+')'));
+        assert(await b.eval('!!'+(card)+'.querySelector('+JSON.stringify('a[href*="maps/search/?api=1"]')+')'));
       }else{
-        assert(await b.eval('!!'+card+'.querySelector('+JSON.stringify(destination)+')'));
+        assert(await b.eval('!!'+(card)+'.querySelector('+JSON.stringify(destination)+')'));
+        if(sampled.геопроверка.access==='walk'){
+          assert(await b.eval('!!'+(card)+'.querySelector('+JSON.stringify('a[href*="travelmode=walking"]')+')'));
+          assert(await b.eval('!'+(card)+'.querySelector('+JSON.stringify('a[href*="rtt=auto"],[data-copy-taxi]')+')'));
+        }
       }
       const note=sampled.геопроверка.displayNote;
       if(note){
@@ -202,8 +209,15 @@ async function main(){
       if(sampled.геопроверка.historical){
         assert(await b.eval('!document.querySelector('+JSON.stringify(noRoute)+')'));
         assert(await b.eval("document.body.textContent.includes('Архивная точка')"));
+      }else if(sampled.геопроверка.access==='map'){
+        assert(await b.eval('!'+('document')+'.querySelector('+JSON.stringify(noRoute)+')'));
+        assert(await b.eval('!!'+('document')+'.querySelector('+JSON.stringify('a[href*="maps/search/?api=1"]')+')'));
       }else{
-        assert(await b.eval('!!document.querySelector('+JSON.stringify(destination)+')'));
+        assert(await b.eval('!!'+('document')+'.querySelector('+JSON.stringify(destination)+')'));
+        if(sampled.геопроверка.access==='walk'){
+          assert(await b.eval('!!'+('document')+'.querySelector('+JSON.stringify('a[href*="travelmode=walking"]')+')'));
+          assert(await b.eval('!'+('document')+'.querySelector('+JSON.stringify('a[href*="rtt=auto"],[data-copy-taxi]')+')'));
+        }
       }
       if(note)assert(await b.eval("document.querySelector('meta[name=description]').content==="+JSON.stringify(note)));
       console.log('PASS '+(overlay?'isolated':'reviewed')+' location on mobile index and standalone card: '+slug);

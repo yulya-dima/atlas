@@ -74,7 +74,7 @@ function exactNearby(p){
     const a = Math.sin(radians(q.lat-p.lat)/2)**2 + Math.cos(radians(p.lat))*Math.cos(radians(q.lat))*Math.sin(radians(q.lng-p.lng)/2)**2;
     return 12742 * Math.asin(Math.sqrt(Math.min(1,a)));
   };
-  const nearby = places.filter(q => q !== p && q.страна === p.страна && exactPoint(q)).map(q => [q,dist(q)])
+  const nearby = places.filter(q => q !== p && q.страна === p.страна && routePoint(q)).map(q => [q,dist(q)])
     .filter(([,d]) => d >= 0.001).sort((a,b) => a[1]-b[1]).slice(0,5);
   return nearby.length ? nearbyHeading+'<ul>'+nearby.map(([q,d]) => '<li><a href="'+esc(q.якорь)+'.html">'+
     esc(q.название)+'</a> <span class="muted">— '+(d<1?Math.round(d*1000)+' м':d.toFixed(1).replace('.',',')+' км')+
@@ -139,6 +139,7 @@ for (const p of places) {
       }).join('')+'</ul></div>');
     }
     if (p.геопроверка) h=geodata.placeHtml(h,p,atlasCities);
+    if(p.геопроверка && ['c-bech','ozero-s-lotosami-rayong','nochnoy-rynok-dzhomten-s-melnitsey','rynok-s-melnitsey-v-dzhomtene'].includes(p.якорь)&&h.includes(nearbyHeading)) h=divBlock(h,nearbyHeading,()=>exactNearby(p));
     if (p.адрес && exactPoint(p) && !p.геопроверка) {
       h=divBlock(h,whereHeading,() => exactWhere(p));
       if (!h.includes('../atlas-ui.js')) h=h.replace('</head>',sharedCopyScript+'</head>');

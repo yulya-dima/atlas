@@ -6,7 +6,7 @@
     Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
   const exactPoint = p => hasPoint(p) && !p.примерно && p.точность === 'точно';
   const historicalPoint = p => p.геопроверка?.historical === true;
-  const routePoint = p => exactPoint(p) && !historicalPoint(p);
+  const routePoint = p => exactPoint(p) && !historicalPoint(p) && p.геопроверка?.access !== 'map';
   const validCount = n => Number.isSafeInteger(n) && n >= 0;
 
   function reportDate(value) {

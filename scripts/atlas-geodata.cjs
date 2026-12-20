@@ -7,8 +7,9 @@ const {randomUUID} = require('node:crypto');
 const {hasPoint, exactPoint, historicalPoint} = require('../atlas-ui.js');
 const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
-const optionalKeys = ['displayName','displayNote','historical','geography'];
+const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  'kafe-seo': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Krua Pak Nam Rayong Seafood'},
   'vts-restoran': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
   'kafe-tayskoy-kuhni': {fromCountry:'Россия',fromCity:'',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
   kitaygorod: {fromCountry:'Россия',fromCity:'Москва',country:'Россия',city:'Владивосток',region:'Приморье',historic:true},
@@ -16,6 +17,20 @@ const geographyCorrections = {
   'kafe-mayak': {fromCountry:'Россия',fromCity:'Чита',country:'Россия',city:'Чернышевский район',region:'Забайкальский край',english:'Mayak Cafe, R-297 km 424'},
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
+const pass3Revisions = {
+  'c-bech': {from:[10.2899205,103.91387110000001], to:[10.03566869,104.02881481]},
+  'ozero-s-lotosami-rayong': {from:[12.682766500000001,101.24890574999999], to:[12.6429633,101.5553638]},
+  'nochnoy-rynok-dzhomten-s-melnitsey': {from:[12.8913718,100.87395409999999], to:[12.891451,100.873819]},
+  'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
+};
+const pass3Types = {melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
+const reservedAccess = {'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
+function isPass3Revision(row,p) {
+  const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
+  return !!fix&&p?.якорь===row.slug&&!p.геопроверка&&exactPoint(p)&&
+    pairEquals(p.lat,p.lng,fix.from)&&pairEquals(row.lat,row.lon,fix.to);
+}
 const marketCorrection={
   slug:'rynok-yay-mak', next:{lat:12.8834808,lng:100.8803895},
   before:{lat:12.883313999999997,lng:100.88042589999999},
@@ -154,10 +169,11 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
   const current=new Map(catalogue.records.map(r=>[r.value.якорь,r]));
   const correction=moveYaiMak?checkedMarketCorrection(catalogue,input):null;
   const corrected=correction?[correction]:[];
+  const revised=new Set(input.filter(row=>isPass3Revision(row,current.get(row?.slug)?.value)).map(row=>row.slug));
   const taken=new Map();
   for(const record of catalogue.records){
     const p=correction&&record===correction.original?correction.updated:record.value;
-    if(!exactPoint(p))continue;
+    if(!exactPoint(p)||revised.has(p.якорь))continue;
     const k=cell(p);
     if(!taken.has(k))taken.set(k,[]);
     taken.get(k).push(p.якорь);
@@ -170,7 +186,7 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
       if(!validSlug(row.slug)||seen.has(row.slug)||!current.has(row.slug))throw Error('Unknown or duplicate canonical slug');
       seen.add(row.slug);
       const original=current.get(row.slug), p=original.value;
-      if(approxArea(p))throw Error('A city/district is an area, not an exact route destination');
+      if(approxArea(p)&&!(row.slug==='melnitsa'&&row.displayName&&row.displayNote))throw Error('A city/district is an area, not an exact route destination');
       const geography=curatorGeography(row,p);
       if(!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180||(!row.lat&&!row.lon))throw Error('Invalid numeric latitude/longitude');
       const country=geography?.country||p.страна;
@@ -192,15 +208,19 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
       if(/(?:[A-Za-z]:[\\/]|file:\/\/|sandbox:|\/(?:tmp|mnt)\/)/i.test([displayName,displayNote].join(' ')))throw Error('Public display text must not contain local file paths');
       const sameVenue=[...verificationNote.matchAll(/\bsameVenueAs:([a-z0-9][a-z0-9-]*)\b/g)].map(m=>m[1]);
       if(sameVenue.length>1)throw Error('Use one canonical slug with sameVenueAs');
-      const proof={sourceUrls,...(sameVenue.length?{sameVenueAs:sameVenue[0]}:{}),...(displayName?{displayName,originalName}:{}),...(displayNote?{displayNote}:{}),...(row.historical?{historical:true}:{}),...(geography?{geography}:{})};
+      const access=Object.hasOwn(row,'access')?row.access:null;
+      if(Object.hasOwn(row,'access')&&(!access||!Object.hasOwn(reservedAccess,row.slug)||access!==reservedAccess[row.slug]||!displayNote||row.historical))throw Error('Unapproved access mode');
+      const proof={sourceUrls,...(access?{access}:{}),...(sameVenue.length?{sameVenueAs:sameVenue[0]}:{}),...(displayName?{displayName,originalName}:{}),...(displayNote?{displayNote}:{}),...(row.historical?{historical:true}:{}),...(geography?{geography}:{})};
       if(hasPoint(p)){
         if(exactPoint(p)&&p.lat===row.lat&&p.lng===row.lon&&p.адрес===address&&JSON.stringify(p.геопроверка)===JSON.stringify(proof)){
           skipped.push(row.slug); continue;
         }
-        throw Error('A coordinate already exists; this importer never overwrites it');
+        if(!revised.has(row.slug)||!displayNote||!displayName)throw Error('A coordinate already exists; this importer never overwrites it outside explicitly reviewed corrections');
       }
       if(p.адрес&&p.адрес!==address)throw Error('An existing address differs; reconcile before import');
       const updated={...p,lat:row.lat,lng:row.lon,примерно:false,точность:'точно',адрес:address,геопроверка:proof};
+      if(Object.hasOwn(pass3Types,row.slug))updated.тип=pass3Types[row.slug];
+      if(revised.has(row.slug)||Object.hasOwn(pass3Types,row.slug)||row.slug==='kafe-seo')updated.карта='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(row.lat+','+row.lon);
       if(displayName){
         updated.название=displayName;
         if(originalName!==displayName)updated.псевдонимы=[...new Set([...(p.псевдонимы||[]),originalName])];
@@ -248,7 +268,7 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
   }
   const before=summarize(catalogue.records.map(r=>r.value));
   const after=summarize(indexData(refreshed).records.map(r=>r.value));
-  if(before.total!==after.total||before.missing-after.missing!==planned.length||after.exact-before.exact!==planned.length)throw Error('Unexpected catalogue delta; no files written');
+  if(before.total!==after.total||before.missing-after.missing!==planned.length-revised.size||after.exact-before.exact!==planned.length-revised.size)throw Error('Unexpected catalogue delta; no files written');
   return {before,after,index:refreshed,planned,corrected,skipped,cities:catalogue.cities};
 }
 
@@ -321,16 +341,18 @@ function placeHtml(h,p,cities=[]) {
     ' hidden>'+(p.страна==='Россия'?'Скопировать координаты':'🚕 Для такси Grab / Bolt')+'</button><span data-copy-status role="status"></span>';
   const yTaxi=p.страна==='Россия'
     ? '<a class="btn" href="https://3.redirect.appmetrica.yandex.com/route?end-lat='+p.lat+'&amp;end-lon='+p.lng+'&amp;appmetrica_tracking_id=1178268795219780156">🚕 Такси Яндекс Go</a>' : '';
+  const access=p.геопроверка.access;
+  const route=access==='map'?'':access==='walk' ? '<div class="btns"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'&amp;travelmode=walking">🧭 Пеший маршрут в Google</a></div>' : null;
   const actions=historicalPoint(p)
     ? '<p class="muted">Архивная точка из ролика. Маршрут и такси отключены.</p><div class="btns"><a class="btn" href="../#'+esc(p.якорь)+'">На карте атласа</a></div>'
     : '<div class="muted">'+ll+'</div><div class="btns">'+
       '<a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(ll)+'">Google Карты</a>'+
       '<a class="btn" href="https://yandex.ru/maps/?pt='+y+'&amp;z=16&amp;l=map">Яндекс Карты</a>'+
       '<a class="btn" href="https://2gis.ru/geo/'+y+'">2ГИС</a>'+
-      '<a class="btn" href="../#'+esc(p.якорь)+'">На карте атласа</a></div><div class="btns">'+
+      '<a class="btn" href="../#'+esc(p.якорь)+'">На карте атласа</a></div>'+(route??('<div class="btns">'+
       '<a class="btn" href="https://yandex.ru/maps/?rtext=~'+ll+'&amp;rtt=auto">🧭 Маршрут в Яндексе</a>'+
       '<a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination='+ll+'">🧭 Маршрут в Google</a>'+
-      yTaxi+copy+'</div>';
+      yTaxi+copy+'</div>'));
   const content=where+(p.адрес?'<p><b>'+esc(p.адрес)+'</b></p>':'')+actions+'<details><summary>Источники координат</summary><ul>'+sources+'</ul></details></div>';
   h=reviewedGeographyHtml(reviewedStandalone(h,p),p,cities);
   let updated=replaceDiv(h,where,content);
