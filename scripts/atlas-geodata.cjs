@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
 const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  'fruktovaya-plantatsiya-fruit-garden': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя',english:'Pumin Fruit Garden, Pattaya'},
   doshaku: {fromCountry:'Россия',fromCity:'Владивосток',country:'Россия',city:'Биробиджан',region:'Еврейская автономная область',english:'U Kolyana cafe, Kirga, R-297'},
   'kafe-seo': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Krua Pak Nam Rayong Seafood'},
   'vts-restoran': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Россия',city:'Новосибирск',region:'Новосибирск',english:'VietFood Bumbum, Novosibirsk'},
@@ -19,14 +20,16 @@ const geographyCorrections = {
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
 const pass3Revisions = {
+  'kafe-taan-fud-end-drink': {from:[12.936550599999999,100.88775720000001], to:[12.936437,100.887738]},
+  'fruktovaya-plantatsiya-fruit-garden': {from:[18.7942459,98.95647724999999], to:[12.8765414,100.9078805]},
   'kafe-u-kolyana': {from:[48.9058159,132.80585259999998], to:[48.905512,132.805915]},
   'c-bech': {from:[10.2899205,103.91387110000001], to:[10.03566869,104.02881481]},
   'ozero-s-lotosami-rayong': {from:[12.682766500000001,101.24890574999999], to:[12.6429633,101.5553638]},
   'nochnoy-rynok-dzhomten-s-melnitsey': {from:[12.8913718,100.87395409999999], to:[12.891451,100.873819]},
   'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
 };
-const pass3Types = {suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
-const reservedAccess = {suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const pass3Types = {dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
+const reservedAccess = {'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
 const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
 function isPass3Revision(row,p) {
   const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
