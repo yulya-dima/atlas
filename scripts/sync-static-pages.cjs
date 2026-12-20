@@ -5,7 +5,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {hasPoint, exactPoint, placeQuery, priceSource} = require('../atlas-ui.js');
+const {hasPoint, exactPoint, routePoint, placeQuery, priceSource} = require('../atlas-ui.js');
+const geodata = require('./atlas-geodata.cjs');
 const root = path.join(__dirname, '..');
 const checkOnly = process.argv.includes('--check');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -121,11 +122,11 @@ for (const p of places) {
       if (!h.includes('../atlas-ui.js')) h = h.replace('</head>',sharedCopyScript+'</head>');
     }
     h = divBlock(h,nearbyHeading, block => {
-      if (!exactPoint(p)) return '';
+      if (!routePoint(p)) return '';
       const li=/<li><a href="([a-z0-9-]+)\.html">[\s\S]*?<\/a>\s*<span class="muted">— ([^<]+)<\/span><\/li>/gi;
       const clean=block.replace(li,(full, slug, distance) => {
         const other=bySlug.get(slug);
-        return other && exactPoint(other) && !/^0\s*м$/.test(distance.trim()) ? full : '';
+        return other && routePoint(other) && !/^0\s*м$/.test(distance.trim()) ? full : '';
       });
       return clean.includes('<li>')?clean:'';
     });
@@ -136,7 +137,8 @@ for (const p of places) {
           (sourceText?' <small class="muted">('+esc(sourceText)+')</small>':'')+'</li>';
       }).join('')+'</ul></div>');
     }
-    if (p.адрес && exactPoint(p)) {
+    if (p.геопроверка) h=geodata.placeHtml(h,p);
+    if (p.адрес && exactPoint(p) && !p.геопроверка) {
       h=divBlock(h,whereHeading,() => exactWhere(p));
       if (!h.includes('../atlas-ui.js')) h=h.replace('</head>',sharedCopyScript+'</head>');
       h=h.replace(geoScript,(_,payload) => {
@@ -230,6 +232,11 @@ update('g/bangkok.html', source => {
   });
   return h;
 });
+for (const city of geodata.indexData(index).cities) {
+  const pins=geodata.cityMembers(places,city);
+  if(pins.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),pins));
+}
+for(const [id,p] of geodata.reviewedVideos(places)) update('v/'+id+'.html',h=>geodata.reviewedLinks(h,p));
 for (const v of market.видео) {
   update('v/'+v.id+'.html', h => h.replaceAll('../m/'+oldMarket+'.html','../m/'+market.якорь+'.html')
     .replaceAll(oldMarketTitle,market.название).replaceAll(originalMarketTitle,market.название));

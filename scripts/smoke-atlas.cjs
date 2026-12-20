@@ -9,6 +9,14 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const root = path.join(__dirname,'..');
+const overlayPath=process.env.ATLAS_GEODATA_SMOKE_OVERLAY;
+const fixtureSlug=process.env.ATLAS_GEODATA_SMOKE_SLUG;
+const realGeoSlugs=(process.env.ATLAS_GEODATA_SMOKE_SLUGS||'').split(',').filter(Boolean);
+const unchangedSlug=process.env.ATLAS_GEODATA_SMOKE_UNCHANGED;
+const validSlug=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(v);
+if(realGeoSlugs.some(s=>!validSlug(s))||(unchangedSlug&&!validSlug(unchangedSlug)))throw Error('Invalid Atlas test slug');
+const overlay=overlayPath?fs.realpathSync(overlayPath):null;
+if(overlay && (path.dirname(overlay)!==fs.realpathSync(os.tmpdir()) || !path.basename(overlay).startsWith('atlas-geodata-smoke-') || !/^[a-z0-9][a-z0-9-]*$/.test(fixtureSlug||''))) throw Error('Invalid isolated test overlay');
 const edge = [process.env.ATLAS_CHROME,
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -68,8 +76,10 @@ async function main(){
     const files=/^\/atlas\/(?:(?:g|m|v|k|p|tuktuk)\/)?[A-Za-z0-9_.-]*$/;
     if(!files.test(u.pathname) || u.pathname.includes('..') || !/^(?:GET|HEAD)$/.test(req.method)){res.writeHead(404).end();return;}
     const relative=u.pathname.slice('/atlas/'.length);
-    const file=path.resolve(root,!relative || relative.endsWith('/') ? relative+'index.html' : relative);
-    if(!file.startsWith(root+path.sep) || !mime[path.extname(file)]){res.writeHead(404).end();return;}
+    const target=!relative || relative.endsWith('/') ? relative+'index.html' : relative;
+    const primary=path.resolve(root,target), fixture=overlay&&path.resolve(overlay,target);
+    if(!primary.startsWith(root+path.sep) || (fixture&&!fixture.startsWith(overlay+path.sep)) || !mime[path.extname(primary)]){res.writeHead(404).end();return;}
+    const file=fixture&&fs.existsSync(fixture)?fixture:primary;
     let stat;
     try{stat=fs.statSync(file);}catch(_) {res.writeHead(404).end();return;}
     if(!stat.isFile()){res.writeHead(404).end();return;}
@@ -153,12 +163,61 @@ async function main(){
       await b.eval("Object.defineProperty(navigator,'clipboard',{configurable:true,value:"+api+"}); document.querySelector('#card [data-copy-taxi]').click()");
       await until(()=>b.eval("document.querySelector('#card [data-copy-taxi]').parentElement.querySelector('[data-copy-status]').textContent.includes('Скопируйте координаты вручную: 40.383101,49.826198')"),'clipboard manual fallback');
     }
-    for(const slug of ['makashnitsa','kafe-s-tom-yamom']){
+    const stillUnmapped=await b.eval('D.find(p=>!AtlasUI.hasPoint(p))?.якорь');
+    for(const slug of ['makashnitsa',stillUnmapped].filter(Boolean)){
       await nav('#'+slug);
       await until(()=>b.eval(card+".querySelector('h2')?.textContent===D.find(p=>p.якорь==="+JSON.stringify(slug)+").название"),'location '+slug);
       assert(await b.eval(card+".querySelector('a[href*=\"destination=\"], [data-copy-taxi]')===null"));
     }
     console.log('PASS exact, approximate and unknown locations; clipboard pending, resolved, rejected and missing');
+    const checkSlugs=[...new Set([...realGeoSlugs,...(overlay?[fixtureSlug]:[])])];
+    const datasetPath=overlay&&fs.existsSync(path.join(overlay,'index.html'))?path.join(overlay,'index.html'):path.join(root,'index.html');
+    const data=JSON.parse(fs.readFileSync(datasetPath,'utf8').match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
+    const noRoute='a[href*="destination="],a[href*="rtext="],a[href*="appmetrica.yandex.com/route"],[data-atlas-copy]';
+    const find=p=>data.find(q=>q.якорь===p);
+    for(const slug of checkSlugs){
+      const sampled=find(slug);
+      assert(sampled?.геопроверка && sampled.точность==='точно','Approved geodata '+slug);
+      assert(!Object.hasOwn(sampled.геопроверка,'verificationNote'),'raw evidence stays outside public HTML');
+      await nav('#'+slug);
+      await until(()=>b.eval(mapVisible+' && '+card+".querySelector('h2')?.textContent==="+JSON.stringify(sampled.название)),'verified point on Atlas '+slug);
+      assert(await b.eval(card+'.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
+      const destination='a[href*="destination='+sampled.lat+','+sampled.lng+'"]';
+      if(sampled.геопроверка.historical){
+        assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));
+        assert(await b.eval(card+".textContent.includes('Архивная точка')"));
+      }else{
+        assert(await b.eval('!!'+card+'.querySelector('+JSON.stringify(destination)+')'));
+      }
+      const note=sampled.геопроверка.displayNote;
+      if(note){
+        assert(await b.eval(card+'.querySelector("p.review").textContent.includes('+JSON.stringify(note)+')'));
+        if(sampled.отзыв)assert(await b.eval('!'+card+'.querySelector("details").open && '+card+'.querySelector("details").textContent.includes('+JSON.stringify(sampled.отзыв)+')'));
+      }
+      await nav('m/'+slug+'.html');
+      assert(await b.eval("document.querySelector('h1').textContent==="+JSON.stringify(sampled.название)));
+      assert(await b.eval('document.body.textContent.includes('+JSON.stringify(sampled.адрес)+')'));
+      const stored=await b.eval('JSON.parse(document.querySelector(\'script[type="application/ld+json"]\').textContent).geo');
+      assert.deepEqual([stored.latitude,stored.longitude],[sampled.lat,sampled.lng]);
+      if(sampled.геопроверка.historical){
+        assert(await b.eval('!document.querySelector('+JSON.stringify(noRoute)+')'));
+        assert(await b.eval("document.body.textContent.includes('Архивная точка')"));
+      }else{
+        assert(await b.eval('!!document.querySelector('+JSON.stringify(destination)+')'));
+      }
+      if(note)assert(await b.eval("document.querySelector('meta[name=description]').content==="+JSON.stringify(note)));
+      console.log('PASS '+(overlay?'isolated':'reviewed')+' location on mobile index and standalone card: '+slug);
+    }
+    if(unchangedSlug){
+      const notPinned=find(unchangedSlug);
+      assert(notPinned&&!Number.isFinite(notPinned.lat)&&!notPinned.геопроверка);
+      await nav('#'+unchangedSlug);
+      await until(()=>b.eval(card+".querySelector('h2')?.textContent==="+JSON.stringify(notPinned.название)),'deliberately unchanged '+unchangedSlug);
+      assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));
+      await nav('m/'+unchangedSlug+'.html');
+      assert(await b.eval('!document.querySelector('+JSON.stringify(noRoute)+')'));
+      console.log('PASS deliberately unchanged location has no route in both views: '+unchangedSlug);
+    }
   } finally {
     if(b){try{await b.send('Browser.close');}catch(_){} b.ws.close(); await sleep(600);}
     if(child && child.exitCode===null){child.kill();await sleep(600);}

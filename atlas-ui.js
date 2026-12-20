@@ -5,6 +5,8 @@
   const hasPoint = p => Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
     Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
   const exactPoint = p => hasPoint(p) && !p.примерно && p.точность === 'точно';
+  const historicalPoint = p => p.геопроверка?.historical === true;
+  const routePoint = p => exactPoint(p) && !historicalPoint(p);
   const validCount = n => Number.isSafeInteger(n) && n >= 0;
 
   function reportDate(value) {
@@ -58,10 +60,10 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { counterZone, hasPoint, exactPoint, reportDate, counterValues, priceSource, placeQuery, copyCoordinates };
+    module.exports = { counterZone, hasPoint, exactPoint, historicalPoint, routePoint, reportDate, counterValues, priceSource, placeQuery, copyCoordinates };
     return;
   }
-  root.AtlasUI = { counterZone, hasPoint, exactPoint, reportDate, counterValues, priceSource, placeQuery, copyCoordinates };
+  root.AtlasUI = { counterZone, hasPoint, exactPoint, historicalPoint, routePoint, reportDate, counterValues, priceSource, placeQuery, copyCoordinates };
   root.document.querySelectorAll('button[data-atlas-copy][hidden]').forEach(button => { button.hidden = false; });
   root.document.addEventListener('click', async event => {
     const button = event.target.closest('button[data-atlas-copy]');
