@@ -109,7 +109,13 @@ const sharedCopyScript = '<style>[data-atlas-copy][hidden]{display:none}</style>
 for (const p of places) {
   update('m/'+p.якорь+'.html', source => {
     let h = source.replace(/<h2>Цены(?: на \d{4} год)? — на момент съёмки<\/h2>/g,'<h2>Цены из обзоров</h2>');
-    if (!exactPoint(p) && h.includes(whereHeading)) {
+    if (!hasPoint(p) && p.источник_адреса) {
+      const publishedAddress=whereHeading+'<p><b>'+esc(p.адрес)+'</b></p><p class="muted">'+esc(p.местоположение)+'</p>'+
+        '<div class="btns"><a class="btn" href="'+esc(p.источник_адреса)+'">Источник адреса</a></div></div>';
+      h=h.includes(whereHeading) ? divBlock(h,whereHeading,()=>publishedAddress)
+        : h.replace('<div class="card"><h2>Смотреть в наших роликах</h2>', anchor=>publishedAddress+anchor);
+      if(!h.includes(publishedAddress)) throw Error('Address section not rendered: '+p.якорь);
+    } else if (!exactPoint(p) && h.includes(whereHeading)) {
       h = divBlock(h,whereHeading,() => safeWhere(p));
       h = h.replace(geoScript, (full, payload) => {
         if (!/,\s*"geo":/.test(payload)) return full;
