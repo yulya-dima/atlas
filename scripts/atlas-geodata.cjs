@@ -344,7 +344,19 @@ function reviewedStandalone(h,p) {
 }
 
 function placeHtml(h,p,cities=[]) {
-  if(!p.геопроверка||!exactPoint(p))return h;
+  if(!p.геопроверка)return h;
+  if(!exactPoint(p)){
+    if(hasPoint(p)||!p.источник_адреса)return h;
+    h=reviewedGeographyHtml(reviewedStandalone(h,p),p,cities);
+    return h.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/,(_,payload)=>{
+      const obj=JSON.parse(payload);
+      delete obj.geo;
+      obj.name=p.название;
+      obj.description=p.геопроверка.displayNote;
+      obj.address={'@type':'PostalAddress',addressCountry:p.страна,addressLocality:p.город,addressRegion:p.рег};
+      return '<script type="application/ld+json">'+json(obj)+'</script>';
+    });
+  }
   const ll=p.lat+','+p.lng, y=p.lng+','+p.lat;
   const sources=p.геопроверка.sourceUrls.map(url=>{
     const checked=publicSource(url);
@@ -483,7 +495,7 @@ function cityListings(h,moves,city,all){
 
 function cityHtml(h, places, city) {
   const markers=cityMembers(places,city), moves=cityMoves(places,city);
-  const departures=new Set(moves.departures.map(p=>p.якорь));
+  const departures=new Set([...moves.departures,...places.filter(p=>cityHas(p,city)&&p.геопроверка&&p.источник_адреса&&!hasPoint(p))].map(p=>p.якорь));
   if(!markers.length&&!departures.size)return h;
   h=cityListings(h,moves,city,places);
   const layer=/(\bvar\s+t\s*=\s*)(\[\[[^\r\n]*?\]\]|\[\])(?=\s*[,;])/g;

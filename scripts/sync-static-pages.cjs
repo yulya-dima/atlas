@@ -109,6 +109,9 @@ const sharedCopyScript = '<style>[data-atlas-copy][hidden]{display:none}</style>
 for (const p of places) {
   update('m/'+p.якорь+'.html', source => {
     let h = source.replace(/<h2>Цены(?: на \d{4} год)? — на момент съёмки<\/h2>/g,'<h2>Цены из обзоров</h2>');
+    if(p.якорь==='dyutifri'&&!p.совет&&p.геопроверка?.geography){
+      h=h.replace('<div class="note"><b>Совет:</b> Купите вино и перелейте его в термос, чтобы насладиться им позже.</div>','');
+    }
     if (!hasPoint(p) && p.источник_адреса) {
       const publishedAddress=whereHeading+'<p><b>'+esc(p.адрес)+'</b></p><p class="muted">'+esc(p.местоположение)+'</p>'+
         '<div class="btns"><a class="btn" href="'+esc(p.источник_адреса)+'">Источник адреса</a></div></div>';
@@ -243,7 +246,7 @@ update('g/bangkok.html', source => {
 });
 for (const city of atlasCities) {
   const pins=geodata.cityMembers(places,city), moves=geodata.cityMoves(places,city);
-  if(pins.length||moves.arrivals.length||moves.departures.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),pins));
+  if(pins.length||moves.arrivals.length||moves.departures.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),[...pins,...moves.arrivals,...places.filter(p=>p.гор===city.имя&&p.страна===city.страна&&p.источник_адреса&&p.геопроверка)]));
 }
 for(const [id,p] of geodata.reviewedVideos(places)) update('v/'+id+'.html',h=>geodata.reviewedLinks(h,p));
 for (const v of market.видео) {

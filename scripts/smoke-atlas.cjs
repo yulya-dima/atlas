@@ -13,8 +13,9 @@ const overlayPath=process.env.ATLAS_GEODATA_SMOKE_OVERLAY;
 const fixtureSlug=process.env.ATLAS_GEODATA_SMOKE_SLUG;
 const realGeoSlugs=(process.env.ATLAS_GEODATA_SMOKE_SLUGS||'').split(',').filter(Boolean);
 const unchangedSlug=process.env.ATLAS_GEODATA_SMOKE_UNCHANGED;
+const reviewedUnlocated=(process.env.ATLAS_GEODATA_SMOKE_UNLOCATED||"").split(",").filter(Boolean);
 const validSlug=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(v);
-if(realGeoSlugs.some(s=>!validSlug(s))||(unchangedSlug&&!validSlug(unchangedSlug)))throw Error('Invalid Atlas test slug');
+if([...realGeoSlugs,...reviewedUnlocated].some(s=>!validSlug(s))||(unchangedSlug&&!validSlug(unchangedSlug)))throw Error('Invalid Atlas test slug');
 const overlay=overlayPath?fs.realpathSync(overlayPath):null;
 if(overlay && (path.dirname(overlay)!==fs.realpathSync(os.tmpdir()) || !path.basename(overlay).startsWith('atlas-geodata-smoke-') || !/^[a-z0-9][a-z0-9-]*$/.test(fixtureSlug||''))) throw Error('Invalid isolated test overlay');
 const edge = [process.env.ATLAS_CHROME,
@@ -222,15 +223,16 @@ async function main(){
       if(note)assert(await b.eval("document.querySelector('meta[name=description]').content==="+JSON.stringify(note)));
       console.log('PASS '+(overlay?'isolated':'reviewed')+' location on mobile index and standalone card: '+slug);
     }
-    if(unchangedSlug){
-      const notPinned=find(unchangedSlug);
-      assert(notPinned&&!Number.isFinite(notPinned.lat)&&!notPinned.геопроверка);
-      await nav('#'+unchangedSlug);
-      await until(()=>b.eval(card+".querySelector('h2')?.textContent==="+JSON.stringify(notPinned.название)),'deliberately unchanged '+unchangedSlug);
+    for(const unlocatedSlug of [...reviewedUnlocated,...(unchangedSlug?[unchangedSlug]:[])]){
+      const notPinned=find(unlocatedSlug);
+      assert(notPinned&&!Number.isFinite(notPinned.lat)&&!Number.isFinite(notPinned.lng));
+      assert(unlocatedSlug===unchangedSlug?!notPinned.геопроверка:!!notPinned.геопроверка&&!!notPinned.источник_адреса);
+      await nav('#'+unlocatedSlug);
+      await until(()=>b.eval(card+".querySelector('h2')?.textContent==="+JSON.stringify(notPinned.название)),'point not confirmed '+unlocatedSlug);
       assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));
-      await nav('m/'+unchangedSlug+'.html');
+      await nav('m/'+unlocatedSlug+'.html');
       assert(await b.eval('!document.querySelector('+JSON.stringify(noRoute)+')'));
-      console.log('PASS deliberately unchanged location has no route in both views: '+unchangedSlug);
+      console.log('PASS unlocated place has no route in both views: '+unlocatedSlug);
     }
   } finally {
     if(b){try{await b.send('Browser.close');}catch(_){} b.ws.close(); await sleep(600);}
