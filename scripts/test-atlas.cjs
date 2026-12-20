@@ -40,7 +40,7 @@ test('same market has one card, both clips and separately sourced prices; both U
   assert(!read('sitemap.xml').includes('/m/rynok-na-relsah-mekhlong.html'));
 });
 
-test('precise Medalyon, approximate filming area, no zero-distance clutter or fake destination', () => {
+test('precise Medalyon and film location, no zero-distance clutter or fake destination', () => {
   const p=by('restoran-medalon');
   assert.equal(p.адрес,'ул. Мухаммеда Нахчывани, 14, Баку');
   assert.deepEqual([p.lat,p.lng],[40.383101,49.826198]);
@@ -51,7 +51,9 @@ test('precise Medalyon, approximate filming area, no zero-distance clutter or fa
   assert.match(m,/"streetAddress":"ул\. Мухаммеда Нахчывани, 14, Баку"/);
   assert(!m.includes('— 0 м'));
   for(const slug of ['apteka-chikanu','ulitsa-gde-snimali-film-brilliantovaya-ruka']){
-    assert.equal(ui.exactPoint(by(slug)),false);
+    assert.equal(ui.exactPoint(by(slug)),true);
+    assert.deepEqual([by(slug).lat,by(slug).lng],[40.364097,49.833331]);
+    assert.equal(ui.routePoint(by(slug)),false);
     assert(!read('m/'+slug+'.html').includes('Маршрут в Google'));
   }
   const unmapped=places.find(p=>!ui.hasPoint(p));

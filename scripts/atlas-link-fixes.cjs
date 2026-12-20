@@ -19,13 +19,14 @@ const verifiedMirrors = {TiaBMm2OJpo:'0094f5ad9dc209b243c0c02e42324a2d'};
 const citySamples = {
   novosibirsk:'novosibirsk', habarovsk:'habarovsk', kultuk:'kultuk',
   nahodka:'buhta-lashkevicha', 'ilinka-buryatiya':'goryachiy-istochnik-ilinka',
-  'erofey-pavlovich':'gostinitsa-erofey-pavlovich', gabala:'hardalan',
+  'erofey-pavlovich':'gostinitsa-erofey-pavlovich',
   ussuriysk:'kafe-dunin', birobidzhan:'kafe-u-kolyana', manzherok:'manzherok',
   trat:'koh-chang-pier', krasnoyarsk:'krasnoyarsk', kyzylozek:'kyzylozek',
   srostki:'srostki', schelkovo:'restoran-dyadya-vano', absheron:'rozovoe-ozero-masazyr',
   inya:'sliyanie-chui-i-katuni', ustmuny:'ustmuny-bereg-katuni',
   'velikiy-ustyug':'velikiy-ustyug'
 };
+const auditUnlocated = {"kafeshka-laeng":{"name":"Кафе JA-PANG, Ко Самет","note":"Вывеску JA-PANG видно в конце выпуска. Это кафе на пляже Ао Ной На. Карту владельца проверил; сторонние метки расходятся, поэтому отдельную точку в Атласе не ставлю.","query":"JA-PANG kohsamed, 101 Phe, Ao Noi Na, Koh Samet","address":"101 Phe, Ao Noi Na, Koh Samet, Rayong 21160, Thailand","addressUrl":"https://maps.app.goo.gl/v3jftmcMGmNjuU576","seconds":3964,"sources":["https://rutube.ru/video/3c9f47c55e1e21780e521903e3b01ce7/?t=3964","https://www.lemon8-app.com/%40ja.pang.cafe/7555478113304461842?region=th","https://maps.app.goo.gl/v3jftmcMGmNjuU576"]},"otel-bonvayazh":{"name":"Остановка на Ко Самете — место уточняется","note":"На этом фрагменте мы едем искать пляж на Ко Самете. Название «Бонваяж» и конкретный отель по кадрам не подтвердились, поэтому маршрут к старой точке убран.","query":"Koh Samet, Rayong, Thailand","sources":["https://rutube.ru/video/3c9f47c55e1e21780e521903e3b01ce7/?t=774"]},"arenda-baykov-somlen":{"name":"Аренда байка на Фукуоке — адрес уточняется","note":"В ролике видна передача байка на улице, но не вывеска или офис проката. Адрес проката не подтверждён; показаны кадры из выпуска без маршрута.","query":"An Thoi, Phu Quoc, Vietnam","sources":["https://rutube.ru/video/6e23011824b64f3622b61947324d8e3f/?t=1559"]},"minimarket-bkxi":{"name":"Mini Big C у Crystal Palace — адрес уточняется","note":"У Crystal Palace был Mini Big C; соседний 7-Eleven — другой магазин. Конкретный вход Mini Big C не подтверждён, точку отеля за него не выдаём.","query":"Mini Big C near Crystal Palace Luxury Hotel Pattaya","sources":["https://www.hotel.com.au/pattaya-north/crystal-palace-luxury-hotel-pattaya.htm"]},"seven":{"name":"7-Eleven из разных выпусков","note":"В этой подборке несколько магазинов из разных поездок. Раньше все фрагменты вели к одной точке в Районге, хотя это разные магазины. Не используйте карточку как адрес конкретного филиала.","query":"7-Eleven Thailand","sources":["https://rutube.ru/video/63638cf4780602f52a1b49ac0c99f4c0/?t=205","https://rutube.ru/video/011205fbb88091343369b3c74d11eefd/?t=726"]},"pitstseriya":{"name":"I Love Pizza из поездки в Районг — адрес уточняется","note":"В выпуске видно киоск I Love Pizza, но конкретный филиал не подтверждён. Старая точка вела в центр Районга, не к киоску.","query":"I Love Pizza, Rayong, Thailand","sources":["https://rutube.ru/video/63638cf4780602f52a1b49ac0c99f4c0/?t=460"]}};
 const relocated = new Set(['fruktovaya-plantatsiya-fruit-garden','chiang-mai-elephant-village']);
 const descriptions = {
   "win-wonders": ["Win Wonders — необычное место на Фукуоке, напоминающее Европу. Красивый парк с гондолами и фонтанами, хорошее место для фото. Шоу русалок оказалось дорогим и не впечатляющим, поэтому мы его пропустили.","В начале выпуска обсуждаем вход в парк VinWonders и шоу русалок. На шоу мы не пошли. По каналам на гондоле катались уже в Grand World."],
@@ -50,7 +51,22 @@ function updatedEvidence(s) {
   const m = s.match(/^https:\/\/rutube\.ru\/video\/([a-f0-9]{32})\/?(?:\?t=(\d+))?$/);
   return m && Object.hasOwn(badVideos,m[1]) ? replacement(m[1],badVideos[m[1]],m[2]||'0') : s;
 }
+function applyLocationAudit(record){
+  const u=auditUnlocated[record.якорь];
+  if(!u)return record;
+  const originalName=record.геопроверка?.originalName||record.название;
+  record.название=u.name; record.lat=null; record.lng=null; record.карта=null;
+  record.точность='не подтверждено'; record.примерно=true; record.местоположение=u.note;
+  record.en=u.query;
+  record.геопроверка={unlocated:true,displayName:u.name,originalName,displayNote:u.note,sourceUrls:u.sources};
+  if(u.address){
+    record.адрес=u.address;record.источник_адреса=u.addressUrl;record.метка_источника_адреса="Карта владельца";
+  }
+  if(u.seconds&&record.видео.length===1)record.видео[0].сек=u.seconds;
+  return record;
+}
 function correctCatalogue(record) {
+  applyLocationAudit(record);
   for (const v of record.видео || []) if (isWrong(v.rutube,v.id)) v.rutube=verifiedMirrors[v.id]||'';
   if (record.геопроверка?.sourceUrls) record.геопроверка.sourceUrls=record.геопроверка.sourceUrls.map(updatedEvidence);
   const text=descriptions[record.якорь];
@@ -66,11 +82,17 @@ function correctStatic(file,h,bySlug) {
   const slug=path.basename(file,'.html'), record=file.startsWith('m/') ? bySlug.get(slug) : null;
   if (relocated.has(slug)) h=h.replace(/href="\.\.\/g\/chiang-may\.html">Все наши места: Чианг Май →/g,
     'href="../g/pattayya.html">Все наши места: Паттайя →');
+  if (slug==='hardalan') h=h.replaceAll('href="../g/gabala.html">Все наши места: Габала','href="../g/absheron.html">Все наши места: Абшерон');
+  if (slug==='obzornaya-ploschadka-the-pek') h=h.replace(/<span class="badge good">[^<]*<\/span>/g,'<span class="tag">Архив</span>');
+  if (slug==='kafeshka-laeng') h=h.replace(/data-src="(https:\/\/rutube\.ru\/play\/embed\/3c9f47c55e1e21780e521903e3b01ce7\?t=)3873/g,(_,prefix)=>'data-src="'+prefix+'3964');
   if (record && descriptions[slug]) h=h.replaceAll(...descriptions[slug]);
 
   const first = record?.видео[0];
   h=h.replace(/data-src="https:\/\/rutube\.ru\/play\/embed\/([a-f0-9]{32})\?t=(\d+)(?:&amp;autoplay=1)?"/g,(full,hash,t)=>
     isWrong(hash,first?.id) ? 'data-src="'+replacement(hash,first?.id,t,true)+'"' : full);
+  if(file==='v/SrdzEDb1hLM.html'){
+    h=h.replace(/(<li><a href="\.\.\/m\/kafeshka-laeng\.html">[\s\S]*?<\/li>)/g,row=>row.replace('с 1:04:33','с 1:06:04').replace('SrdzEDb1hLM?t=3873','SrdzEDb1hLM?t=3964'));
+  }
   const episode = file.startsWith('v/') ? slug : null;
   const sourcePattern=/<a\b([^>]*?)href="https:\/\/rutube\.ru\/video\/([a-f0-9]{32})\/?(?:\?t=(\d+))?"([^>]*)>([\s\S]*?)<\/a>/g;
   h=h.replace(sourcePattern,(full,left,hash,t,right,label)=>{
@@ -114,7 +136,9 @@ function staticLinkPass({root,read,update,write,places}) {
     write('g/'+slug+'.html',publicCityPage(slug,p,places,style));
   }
   write('g/chiang-may.html',oldCityAlias(style));
+  write('g/gabala.html','<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Места перенесены в Абшерон | Атлас мест</title>'+style+'</head><body><main><h1>Уточнение места съёмки</h1><p>Этот эпизод снят у озера Масазыр в Абшероне, а не в Габале.</p><div class="btns"><a class="btn" href="absheron.html">Все наши места: Абшерон →</a><a class="btn" href="../">Весь Атлас</a></div></main></body></html>\n');
   update('sitemap.xml',s=>{
+    s=s.replace("<url><loc>"+base+"g/gabala.html</loc></url>","");
     const rows=Object.keys(citySamples).map(k=>'<url><loc>'+base+'g/'+k+'.html</loc></url>');
     const missing=rows.filter(row=>!s.includes(row)).join('');
     return missing ? s.replace('</urlset>',missing+'</urlset>') : s;

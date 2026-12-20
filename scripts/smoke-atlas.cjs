@@ -183,6 +183,26 @@ async function main(){
       await nav('v/3FudmedeqIQ.html');
       assert(await b.eval("!!document.querySelector('a[href*=\"456239025\"]') && !document.querySelector('a[href*=\"4ab274cf1e249a12c0dc21a2bf8f9718\"]')"));
       console.log('PASS mobile repaired city links and correct 7-Eleven episode links');
+      await nav('#v-E6TqqdQO0_U');
+      await until(()=>b.eval("document.body.dataset.tab==='list' && !!document.querySelector('#clearvid')"),'video collection opens the mobile list');
+      const count = await b.eval("document.querySelectorAll('#list [data-i]').length");
+      assert(count>1);
+      await b.eval("document.querySelector('#nopt').click()");
+      assert(await b.eval("!!document.querySelector('#clearnopt') && document.querySelectorAll('#list [data-i]').length>0"));
+      await b.eval("document.querySelector('#clearnopt').click()");
+      assert.equal(await b.eval("document.querySelectorAll('#list [data-i]').length"),count);
+      await b.eval("document.querySelector('#list [data-i]').click()");
+      const share=await b.eval('location.hash');
+      assert.match(share,/^#v-E6TqqdQO0_U~/);
+      await b.send('Page.reload',{ignoreCache:true});
+      await until(()=>b.eval("document.readyState==='complete' && S.video==='E6TqqdQO0_U' && S.sel.якорь===location.hash.split('~')[1]"),'video plus selected place survive reload');
+      await b.eval("document.querySelector('#clearvid').click()");
+      assert.equal(await b.eval('location.hash'),'#all');
+      await b.send('Page.reload',{ignoreCache:true});
+      await until(()=>b.eval("document.readyState==='complete' && !S.video && !S.nopt && filtered().length===736 && document.querySelectorAll('#list [data-i]').length===736"),'clear video survives reload');
+      await b.eval("history.back()");
+      await until(()=>b.eval("location.hash.startsWith('#v-E6TqqdQO0_U~') && S.video==='E6TqqdQO0_U'"),'browser Back restores episode scope and selection');
+      console.log('PASS mobile video collection: missing-place chip, shared selection, clearing, reload and Back');
     }
     const checkSlugs=[...new Set([...realGeoSlugs,...(overlay?[fixtureSlug]:[])])];
     const datasetPath=overlay&&fs.existsSync(path.join(overlay,'index.html'))?path.join(overlay,'index.html'):path.join(root,'index.html');
@@ -239,7 +259,7 @@ async function main(){
     for(const unlocatedSlug of [...reviewedUnlocated,...(unchangedSlug?[unchangedSlug]:[])]){
       const notPinned=find(unlocatedSlug);
       assert(notPinned&&!Number.isFinite(notPinned.lat)&&!Number.isFinite(notPinned.lng));
-      assert(unlocatedSlug===unchangedSlug?!notPinned.геопроверка:!!notPinned.геопроверка&&!!notPinned.источник_адреса);
+      assert(unlocatedSlug===unchangedSlug?!notPinned.геопроверка:!!notPinned.геопроверка&&(!!notPinned.источник_адреса||notPinned.геопроверка.unlocated===true));
       await nav('#'+unlocatedSlug);
       await until(()=>b.eval(card+".querySelector('h2')?.textContent==="+JSON.stringify(notPinned.название)),'point not confirmed '+unlocatedSlug);
       assert(await b.eval('!'+card+'.querySelector('+JSON.stringify(noRoute)+')'));

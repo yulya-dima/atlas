@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
 const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  hardalan: {fromCountry:'Азербайджан',fromCity:'Габала',country:'Азербайджан',city:'Абшерон',region:'Баку и Абшерон',english:'Salt at Lake Masazir'},
   'kafe-amazon': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Café Amazon, Flora Exhibition Hall, Rayong'},
   "slonove-shou-na-plyazhe": {fromCountry:"Таиланд",fromCity:"Паттайя",country:"Таиланд",city:"Ко Чанг и Ко Куд",region:"Ко Чанг, Трат",english:"Kai Bae Beach foot access, Koh Chang"},
   levadiya: {fromCountry:"Россия",fromCity:"",country:"Россия",city:"Ливадия",region:"Приморский край",english:"Livadiya, turnoff to Yuzhno-Morskoy"},
@@ -25,6 +26,21 @@ const geographyCorrections = {
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
 const pass3Revisions = {
+  "rozovoe-ozero-masazyr": {"from":[40.50831745,49.770786],"to":[40.50831745,49.770786]},
+  "hardalan": {"from":[40.9340665,47.994454100000006],"to":[40.50831745,49.770786]},
+  "gora-beshbarmag": {"from":[40.9306995,49.2355999],"to":[40.95752,49.2326]},
+  "ulitsa-gde-snimali-film-brilliantovaya-ruka": {"from":[40.394592499999995,49.8549596],"to":[40.364097,49.833331],"oldPrecision":"примерно (район съёмок)","oldApprox":true},
+  "apteka-chikanu": {"from":[40.394592499999995,49.8549596],"to":[40.364097,49.833331],"oldPrecision":"примерно (район съёмок)","oldApprox":true},
+  "metro-baku": {"from":[40.446559799999996,49.95138805],"to":[40.379243,49.829961]},
+  "restoran-nargile": {"from":[40.4025653,49.87468469999999],"to":[40.504148,50.171528]},
+  "restoran-veten-mardakan": {"from":[40.5044003,50.171447199999996],"to":[40.504148,50.171528]},
+  "minimarket-vozle-otelya-silver-sand": {"from":[12.552339550000001,101.45601715],"to":[12.56412,101.45754]},
+  "obzornaya-ploschadka-the-pek": {"from":[10.228845399999999,103.957424],"to":[10.210647,103.971015]},
+  "kondo-dusit-grand-park-2": {"from":[12.889113049999999,100.87357250000001],"to":[12.8993206,100.8803183]},
+  "magazin-kosmetiki-poliny-dzhomten": {"from":[12.889113049999999,100.87357250000001],"to":[12.8855921,100.8816376]},
+  "smotrovaya-ploschadka-k-by-point": {"from":[12.027554550000001,102.37950269999999],"to":[12.0201185,102.292053]},
+  "xiabi-beach-candy-2": {"from":[12.917555949999997,100.77830544999999],"to":[12.917484,100.786434]},
+  "plyazh-makich": {"from":[12.917555949999997,100.77830544999999],"to":[12.9009432,100.7774659]},
   "karamelnye-gory": {from:[40.31416615,49.586388899999996],to:[40.876914,49.1975123]},
   "kafe-amazon": {from:[12.682766500000001,101.24890574999999],to:[12.6831925,101.1161421]},
   "plyazh-ao-pakarang": {from:[12.552339550000001,101.45601715],to:[12.5250375,101.4452344]},
@@ -43,12 +59,12 @@ const pass3Revisions = {
   'nochnoy-rynok-dzhomten-s-melnitsey': {from:[12.8913718,100.87395409999999], to:[12.891451,100.873819]},
   'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
 };
-const pass3Types = {"supermarket-king":"супермаркет","levadiya":"улица","kafka":"кафе и ресторан","metro-bangkoka":"метро","chiang-mai-elephant-village":"парк и сад","tuktuki":"отель","kafe-7-seas":"кафе и ресторан","wing-street":"пирс и паром","seni-fc":"магазин",dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
-const reservedAccess = {"karamelnye-gory":"map","kafe-amazon":"map","plyazh-ao-pakarang":"map","pirs-tavaen-ko-lan":"map","win-wonders":"map","baza-otdyha":"map","baza-u-mihalycha":"map","istochnik-vody":"map","slonove-shou-na-plyazhe":"map","supermarket-king":"walk","levadiya":"map","kafka":"map","metro-bangkoka":"walk","fruktovyy-sad":"map","chiang-mai-elephant-village":"map","tuktuki":"map","kafe-7-seas":"walk","pirs-bali-hay":"walk","wing-street":"walk","seni-fc":"walk",'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const pass3Types = {"hardalan":"озеро","apteka-chikanu":"достопримечательность","metro-baku":"метро","supermarket-king":"супермаркет","levadiya":"улица","kafka":"кафе и ресторан","metro-bangkoka":"метро","chiang-mai-elephant-village":"парк и сад","tuktuki":"отель","kafe-7-seas":"кафе и ресторан","wing-street":"пирс и паром","seni-fc":"магазин",dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
+const reservedAccess = {"rozovoe-ozero-masazyr":"map","hardalan":"map","gora-beshbarmag":"map","ulitsa-gde-snimali-film-brilliantovaya-ruka":"map","apteka-chikanu":"map","metro-baku":"walk","restoran-nargile":"map","restoran-veten-mardakan":"map","minimarket-vozle-otelya-silver-sand":"map","kondo-dusit-grand-park-2":"map","magazin-kosmetiki-poliny-dzhomten":"map","smotrovaya-ploschadka-k-by-point":"map","xiabi-beach-candy-2":"map","plyazh-makich":"map","karamelnye-gory":"map","kafe-amazon":"map","plyazh-ao-pakarang":"map","pirs-tavaen-ko-lan":"map","win-wonders":"map","baza-otdyha":"map","baza-u-mihalycha":"map","istochnik-vody":"map","slonove-shou-na-plyazhe":"map","supermarket-king":"walk","levadiya":"map","kafka":"map","metro-bangkoka":"walk","fruktovyy-sad":"map","chiang-mai-elephant-village":"map","tuktuki":"map","kafe-7-seas":"walk","pirs-bali-hay":"walk","wing-street":"walk","seni-fc":"walk",'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
 const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
 function isPass3Revision(row,p) {
   const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
-  return !!fix&&p?.якорь===row.slug&&!p.геопроверка&&(exactPoint(p)||(fix.oldPrecision&&hasPoint(p)&&!p.примерно&&p.точность===fix.oldPrecision))&&
+  return !!fix&&p?.якорь===row.slug&&!p.геопроверка&&(exactPoint(p)||(fix.oldPrecision&&hasPoint(p)&&Boolean(p.примерно)===Boolean(fix.oldApprox)&&p.точность===fix.oldPrecision))&&
     pairEquals(p.lat,p.lng,fix.from)&&pairEquals(row.lat,row.lon,fix.to);
 }
 const marketCorrection={
@@ -355,7 +371,7 @@ function reviewedStandalone(h,p) {
 function placeHtml(h,p,cities=[]) {
   if(!p.геопроверка)return h;
   if(!exactPoint(p)){
-    if(hasPoint(p)||!p.источник_адреса)return h;
+    if(hasPoint(p)||(!p.источник_адреса&&!p.геопроверка.unlocated))return h;
     h=reviewedGeographyHtml(reviewedStandalone(h,p),p,cities);
     return h.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/,(_,payload)=>{
       const obj=JSON.parse(payload);
@@ -504,7 +520,7 @@ function cityListings(h,moves,city,all){
 
 function cityHtml(h, places, city) {
   const markers=cityMembers(places,city), moves=cityMoves(places,city);
-  const departures=new Set([...moves.departures,...places.filter(p=>cityHas(p,city)&&p.геопроверка&&p.источник_адреса&&!hasPoint(p))].map(p=>p.якорь));
+  const departures=new Set([...moves.departures,...places.filter(p=>cityHas(p,city)&&p.геопроверка&&(p.источник_адреса||p.геопроверка.unlocated)&&!hasPoint(p))].map(p=>p.якорь));
   if(!markers.length&&!departures.size)return h;
   h=cityListings(h,moves,city,places);
   const layer=/(\bvar\s+t\s*=\s*)(\[\[[^\r\n]*?\]\]|\[\])(?=\s*[,;])/g;

@@ -48,6 +48,9 @@ function divBlock(source, opening, transform) {
 }
 
 function safeWhere(p) {
+  if (p.геопроверка?.unlocated) {
+    return '<div class="card"><h2>Где это</h2><p class="muted">'+esc(p.местоположение)+'</p><div class="btns"><a class="btn" href="../#'+esc(p.якорь)+'">Открыть в атласе</a></div></div>';
+  }
   const q = encodeURIComponent(placeQuery(p));
   const note = p.местоположение || (hasPoint(p)
     ? 'Точка примерная, не используйте её как адрес назначения.'
@@ -211,7 +214,7 @@ function filterCityPoints(text, exclude) {
   });
 }
 const both = new Set([market.якорь,oldMarket]);
-update('g/baku.html', h => filterCityPoints(h, precisionReview).replace(/var t=(\[\[.*?\]\])(?=[,;])/g, (original, group) => {
+update('g/baku.html', h => filterCityPoints(h, new Set([...precisionReview].filter(s=>!exactPoint(bySlug.get(s))))).replace(/var t=(\[\[.*?\]\])(?=[,;])/g, (original, group) => {
   const p=bySlug.get('restoran-medalon');
   if (!p || !exactPoint(p)) return original;
   const points=JSON.parse(group), loc=[p.lat,p.lng,p.название,p.якорь];
@@ -247,7 +250,7 @@ update('g/bangkok.html', source => {
 });
 for (const city of atlasCities) {
   const pins=geodata.cityMembers(places,city), moves=geodata.cityMoves(places,city);
-  if(pins.length||moves.arrivals.length||moves.departures.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),[...pins,...moves.arrivals,...places.filter(p=>p.гор===city.имя&&p.страна===city.страна&&p.источник_адреса&&p.геопроверка)]));
+  if(pins.length||moves.arrivals.length||moves.departures.length)update('g/'+city.слаг+'.html', h => geodata.reviewedLinks(geodata.cityHtml(h,places,city),[...pins,...moves.arrivals,...places.filter(p=>p.гор===city.имя&&p.страна===city.страна&&(p.источник_адреса||p.геопроверка?.unlocated)&&p.геопроверка)]));
 }
 for(const [id,p] of geodata.reviewedVideos(places)) update('v/'+id+'.html',h=>geodata.reviewedLinks(h,p));
 for (const v of market.видео) {

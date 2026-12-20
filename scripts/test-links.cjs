@@ -76,3 +76,18 @@ test('verified landmarks use their real coordinates without promising vehicle ac
   assert.doesNotMatch(read('m/kafe-dunin.html'),/на рынке во Владивостоке/);
   assert.match(bySlug.get('win-wonders').отзыв,/гондоле катались уже в Grand World/);
 });
+
+test('reviewed unidentified places retain a card, without a false destination',()=>{
+  for(const slug of ['otel-bonvayazh','arenda-baykov-somlen','minimarket-bkxi','kafeshka-laeng','seven','pitstseriya']){
+    assert.equal(bySlug.get(slug).lat,null);
+    assert.equal(bySlug.get(slug).геопроверка.unlocated,true);
+    assert.doesNotMatch(read('m/'+slug+'.html'),/maps\/dir|rtext=|data-copy-taxi/);
+  }
+  assert.match(read('m/kafeshka-laeng.html'),/data-src="[^"]+t=3964/);
+  assert.match(read('g/gabala.html'),/href="absheron.html"/);
+  assert.doesNotMatch(read('sitemap.xml'),/g\/gabala.html/);
+  assert.match(read('m/hardalan.html'),/href="\.\.\/g\/absheron.html"/);
+  assert.deepEqual([bySlug.get('hardalan').lat,bySlug.get('hardalan').lng],[bySlug.get('rozovoe-ozero-masazyr').lat,bySlug.get('rozovoe-ozero-masazyr').lng]);
+  assert.match(read('m/obzornaya-ploschadka-the-pek.html'),/демонтаж/);
+  assert.doesNotMatch(read('m/obzornaya-ploschadka-the-pek.html'),/maps\/dir|rtext=|data-copy-taxi/);
+});
