@@ -9,6 +9,8 @@ const root = path.join(__dirname, '..');
 const sourceKeys = ['slug','lat','lon','address','sourceUrls','verificationNote'];
 const optionalKeys = ['displayName','displayNote','historical','geography','access'];
 const geographyCorrections = {
+  "fruktovyy-sad": {fromCountry:"Таиланд",fromCity:"Чианг Май",country:"Таиланд",city:"Паттайя",region:"Паттайя",english:"Thai houses, Hill Tribe Village Pattaya"},
+  "chiang-mai-elephant-village": {fromCountry:"Таиланд",fromCity:"Чианг Май",country:"Таиланд",city:"Паттайя",region:"Паттайя",english:"Crocodile pond, Hill Tribe Village Pattaya"},
   'fruktovaya-plantatsiya-fruit-garden': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя',english:'Pumin Fruit Garden, Pattaya'},
   doshaku: {fromCountry:'Россия',fromCity:'Владивосток',country:'Россия',city:'Биробиджан',region:'Еврейская автономная область',english:'U Kolyana cafe, Kirga, R-297'},
   'kafe-seo': {fromCountry:'Таиланд',fromCity:'Паттайя',country:'Таиланд',city:'Районг',region:'Районг',english:'Krua Pak Nam Rayong Seafood'},
@@ -20,6 +22,8 @@ const geographyCorrections = {
   'derevnya-dlinnosheih-zhenschin-i-slonov': {fromCountry:'Таиланд',fromCity:'Чианг Май',country:'Таиланд',city:'Паттайя',region:'Паттайя'}
 };
 const pass3Revisions = {
+  "pirs-bali-hay": {from:[12.9228548,100.80587469999999],to:[12.9260047,100.8678184]},
+  "chiang-mai-elephant-village": {from:[18.6655562,98.6361011],to:[12.87744,100.9111],oldPrecision:"по названию"},
   'kafe-taan-fud-end-drink': {from:[12.936550599999999,100.88775720000001], to:[12.936437,100.887738]},
   'fruktovaya-plantatsiya-fruit-garden': {from:[18.7942459,98.95647724999999], to:[12.8765414,100.9078805]},
   'kafe-u-kolyana': {from:[48.9058159,132.80585259999998], to:[48.905512,132.805915]},
@@ -28,12 +32,12 @@ const pass3Revisions = {
   'nochnoy-rynok-dzhomten-s-melnitsey': {from:[12.8913718,100.87395409999999], to:[12.891451,100.873819]},
   'rynok-s-melnitsey-v-dzhomtene': {from:[12.892010200000001,100.87339370000001], to:[12.891451,100.873819]}
 };
-const pass3Types = {dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
-const reservedAccess = {'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
+const pass3Types = {"metro-bangkoka":"метро","chiang-mai-elephant-village":"парк и сад","tuktuki":"отель","kafe-7-seas":"кафе и ресторан","wing-street":"пирс и паром","seni-fc":"магазин",dongdong:'ночной рынок', simsim:'отель', 'shinnyy-rynok':'рынок', suet:'улица',lenta:'рынок',ashan:'рынок', 'portugalskiy-kvartal':'причал', 'indiyskiy-rayon':'скейт-парк', sipoynt:'ночной рынок', 'grand-solaris':'отель', 'dusit-laguna':'кондо', melnitsa:'рынок', 'ozero-s-lotosami':'кофейня и десерты', pidzh:'ночной рынок'};
+const reservedAccess = {"metro-bangkoka":"walk","fruktovyy-sad":"map","chiang-mai-elephant-village":"map","tuktuki":"map","kafe-7-seas":"walk","pirs-bali-hay":"walk","wing-street":"walk","seni-fc":"walk",'kafe-taan-fud-end-drink':'walk', 'kafe-s-tom-yamom':'walk', dongdong:'map', tir:'map', simsim:'map', 'restoran-romen':'walk', suet:'walk',bankomat:'map', 'portugalskiy-kvartal':'map', 'indiyskiy-rayon':'walk', sipoynt:'walk', 'dusit-laguna':'map', 'pitstseriya-na-kitayskom-rynke':'walk', 'shokoladnyy-fontan':'walk', lenta:'walk', ashan:'walk', 'ozero-lotosov':'walk', 'ulitsa-turisticheskaya':'walk', 'marsovye-gory':'map', konda:'map'};
 const pairEquals=(lat,lng,pair)=>lat===pair[0]&&lng===pair[1];
 function isPass3Revision(row,p) {
   const fix=Object.hasOwn(pass3Revisions,row?.slug)&&pass3Revisions[row.slug];
-  return !!fix&&p?.якорь===row.slug&&!p.геопроверка&&exactPoint(p)&&
+  return !!fix&&p?.якорь===row.slug&&!p.геопроверка&&(exactPoint(p)||(fix.oldPrecision&&hasPoint(p)&&!p.примерно&&p.точность===fix.oldPrecision))&&
     pairEquals(p.lat,p.lng,fix.from)&&pairEquals(row.lat,row.lon,fix.to);
 }
 const marketCorrection={
@@ -273,7 +277,9 @@ function inputPlan(html,input,{moveYaiMak=false}={}) {
   }
   const before=summarize(catalogue.records.map(r=>r.value));
   const after=summarize(indexData(refreshed).records.map(r=>r.value));
-  if(before.total!==after.total||before.missing-after.missing!==planned.length-revised.size||after.exact-before.exact!==planned.length-revised.size)throw Error('Unexpected catalogue delta; no files written');
+  const newlyMapped=planned.filter(x=>!hasPoint(x.original.value)).length;
+  const newlyExact=planned.filter(x=>!exactPoint(x.original.value)).length;
+  if(before.total!==after.total||before.missing-after.missing!==newlyMapped||after.exact-before.exact!==newlyExact)throw Error('Unexpected catalogue delta; no files written');
   return {before,after,index:refreshed,planned,corrected,skipped,cities:catalogue.cities};
 }
 
