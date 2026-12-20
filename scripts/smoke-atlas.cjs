@@ -74,7 +74,7 @@ async function main(){
   const profile=fs.mkdtempSync(path.join(profileRoot,'atlas-edge-'));
   const server=http.createServer((req,res)=>{
     const u=new URL(req.url,'http://127.0.0.1');
-    const files=/^\/atlas\/(?:(?:g|m|v|k|p|tuktuk)\/)?[A-Za-z0-9_.-]*$/;
+    const files=/^\/atlas\/(?:(?:g|m|v|k|p|tuktuk|vendor\/(?:leaflet(?:\/images)?|markercluster))\/)?[A-Za-z0-9_.-]*$/;
     if(!files.test(u.pathname) || u.pathname.includes('..') || !/^(?:GET|HEAD)$/.test(req.method)){res.writeHead(404).end();return;}
     const relative=u.pathname.slice('/atlas/'.length);
     const target=!relative || relative.endsWith('/') ? relative+'index.html' : relative;
@@ -266,6 +266,21 @@ async function main(){
       await nav('m/'+unlocatedSlug+'.html');
       assert(await b.eval('!document.querySelector('+JSON.stringify(noRoute)+')'));
       console.log('PASS unlocated place has no route in both views: '+unlocatedSlug);
+    }
+    if(!overlay){
+      await nav('#metro-baku');
+      await until(()=>b.eval("typeof AtlasMaps==='object' && typeof L==='object' && !!LM && !!document.querySelector('.atlas-map-status')"),'local map dependencies');
+      await b.eval("LM.eachLayer(x=>{if(x instanceof L.TileLayer){x.fire('loading');x.fire('tileerror');}}); true");
+      assert(await b.eval("!document.querySelector('.atlas-map-status').hidden && !!document.querySelector('#card a[href*=\"travelmode=walking\"]')"));
+      await nav('g/pattayya.html');
+      await until(()=>b.eval("!!document.querySelector('#gmap.leaflet-container') && !!document.querySelector('.atlas-map-status')"),'standalone city map with local dependencies');
+      await b.send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
+      await nav('#v-E6TqqdQO0_U');
+      await until(()=>b.eval("S.video==='E6TqqdQO0_U' && document.querySelectorAll('#list [data-i]').length===24"),'desktop episode collection');
+      assert(await b.eval("document.documentElement.scrollWidth <= innerWidth+2 && !!document.querySelector('#lmap.leaflet-container')"));
+      await b.eval("document.querySelector('#clearvid').click()");
+      assert(await b.eval("location.hash==='#all' && document.querySelectorAll('#list [data-i]').length===736"));
+      console.log('PASS local map layer, tile outage feedback, city map and desktop list with 736 places');
     }
   } finally {
     if(b){try{await b.send('Browser.close');}catch(_){} b.ws.close(); await sleep(600);}
