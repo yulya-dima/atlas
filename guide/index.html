@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://yulya-dima.github.io/atlas/guide/"><meta name="theme-color" content="#093439">
+<title>Наш путеводитель</title><meta name="description" content="Путеводитель по нашим поездкам: Таиланд, Россия, Азербайджан, Вьетнам и Китай. Остановки, карта, кадры и таймкоды.">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css">
+<script defer src="vendor/leaflet.js"></script><script defer src="places.js"></script><script defer src="season-data.js"></script><script defer src="app.js"></script>
+</head><body>
+<a class="skip" href="#routes">К маршрутам</a>
+<header id="top" class="topbar"><div class="wrap top-inner">
+<a class="brand" href="#top"><span class="emblem" aria-hidden="true">🌊</span><span>Наш путеводитель<small>Atlas · маршруты из выпусков</small></span></a>
+<nav aria-label="Разделы путеводителя"><a href="#destinations">Страны</a><a href="#routes">Маршруты</a><a href="#episodes">Выпуски</a><a href="#places">Места</a><a href="#map">Карта</a><a href="../">Atlas</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap hero-inner"><div class="hero-copy">
+<h1>Наш<br>путеводитель</h1>
+<p><strong>Мы уже там были. Теперь вам проще туда поехать.</strong></p><p>Наши маршруты, любимые места и советы, которые пригодятся в дороге.</p>
+<div class="hero-actions"><a class="button primary" href="#destinations">Выбрать страну</a><a class="button ghost" href="#map">Открыть карту</a></div>
+</div><figure class="hero-photo"><img src="photos/plyazh-dzhomten.webp" alt="Пляж Джомтьен в Паттайе, кадр из нашего выпуска" decoding="async" fetchpriority="high"><figcaption>Джомтьен <span>Кадр из нашего видео</span></figcaption></figure></div></section>
+<div class="wrap value"><div><strong id="route-count">Поездки из наших выпусков</strong><span>из выпусков и автопутешествий</span></div><div><strong id="place-count">Проверенные остановки</strong><span>со ссылками на наши видео</span></div><div><strong>Цены с датой</strong><span>что платили тогда, а не обещание тарифа сегодня</span></div></div>
+<section class="wrap content" id="destinations"><div class="head"><p class="eyebrow">Пять стран</p><h2>Куда едем?</h2><p>Выбери страну, чтобы увидеть её поездки, места и выпуски.</p></div><div id="country-covers" class="country-covers"></div></section>
+<section class="wrap content" id="routes">
+<div class="head"><p class="eyebrow">Маршруты</p><h2>С чего начать</h2><p>«Наши поездки» показывают, куда мы ездили в конкретном выпуске. «Идеи на день» объединяют места из разных видео.</p></div>
+<div class="route-controls"><div class="categories" aria-label="Вид маршрута"><button type="button" data-route-mode="real" aria-pressed="true">Наши поездки и экскурсии</button><button type="button" data-route-mode="ideas" aria-pressed="false">Идеи на день</button></div><div class="filters"><label for="route-country">Страна</label><select id="route-country"></select><label for="route-kind">Направление</label><select id="route-kind"></select><label for="route-select">Выбрать поездку</label><select id="route-select"></select></div></div>
+<div class="route-tabs" id="route-tabs" role="tablist" aria-label="Выбрать маршрут"></div>
+<div class="route-panel" id="route-panel" role="tabpanel"></div>
+</section>
+<section class="wrap content" id="episodes">
+<div class="head"><p class="eyebrow">Архив с канала</p><h2>Архив поездок и выпусков</h2><p>Здесь официальные плейлисты канала: три сезона Таиланда, Баку, Фукуок, Алтай и дорога с Дальнего Востока. Ищи по названию и главам; если глав нет, откроется весь выпуск.</p></div>
+<div class="filters episode-filters"><label for="episode-search">Поиск по выпускам</label><input id="episode-search" type="search" placeholder="Например, Аюттхая или снорклинг" autocomplete="off"><label for="episode-country">Страна</label><select id="episode-country"></select><label for="episode-season">Плейлист</label><select id="episode-season"><option value="">Все сезоны</option></select></div>
+<p class="season-sources">Таиланд на RUTUBE: <a href="https://rutube.ru/plst/1795527/" target="_blank" rel="noopener">2023–2024</a> · <a href="https://rutube.ru/plst/1795534/" target="_blank" rel="noopener">2024–2025</a> · <a href="https://rutube.ru/plst/1795538/" target="_blank" rel="noopener">2025–2026</a></p><p id="episode-results" class="result" aria-live="polite"></p><div id="episode-list" class="episode-list"></div><button id="episode-more" type="button" class="button dark-outline">Показать ещё</button>
+</section>
+<section class="wrap content" id="places">
+<div class="head"><p class="eyebrow">Места</p><h2>Остановки из выпусков</h2><p>Нажми на карточку, чтобы увидеть совет, как добраться, и открыть видео с нужной секунды.</p></div>
+<div class="filters"><label for="place-country">Страна</label><select id="place-country"></select><label for="search">Поиск по городу или месту</label><input id="search" type="search" placeholder="Например, Джомтьен или Terminal 21" autocomplete="off"></div>
+<div id="categories" class="categories" aria-label="Фильтры мест"></div><p id="results" class="result" aria-live="polite"></p>
+<div id="cards" class="cards"></div><button id="places-more" type="button" class="button dark-outline">Показать ещё места</button>
+</section>
+<section id="map" class="map-section">
+<div class="wrap content"><div class="head"><p class="eyebrow">Карты</p><h2>Все остановки на одной карте</h2><p>Цвет показывает тип места. Точки показывают остановки, не нарисованный маршрут. У примерных ориентиров нет кнопки точного маршрута.</p></div>
+<div class="map-tools"><label for="map-filter">Показать на карте</label><select id="map-filter"></select><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/tuktuk/" target="_blank" rel="noopener">Посмотреть карту тук-туков</a></div>
+<div id="places-map" role="region" aria-label="Интерактивная карта остановок из выпусков"></div>
+<p class="map-note">Картографическая подложка: OpenStreetMap. Если она не загрузится, остановки и навигация всё равно доступны в карточках.</p>
+</div></section>
+<section class="wrap content practical"><div class="head"><p class="eyebrow">Перед поездкой</p><h2>Лучше знать заранее</h2></div>
+<div class="faq"><details><summary>Когда смотреть цены из выпусков?</summary><p>Суммы с годом показывают, что мы заплатили в ту поездку. Перед заказом сверяй ценник на месте. Мы не выдаём старую цифру за действующий тариф.</p></details>
+<details><summary>Как поехать на Ко Лан?</summary><p>Начни на береговом входе пирса Бали Хай. Проверь на причале, к какому пирсу на острове идёт лодка, и когда отправляется последний обратный рейс. Таваен и На Баан — разные точки.</p></details>
+<details><summary>Как пользоваться путеводителем вместе с видео?</summary><p>Открой карточку, нажми на название площадки рядом с таймкодом. Ссылка ведёт на момент, где мы показываем это место. Если привычнее читать всё подряд, открой карточку в полном Атласе.</p></details></div>
+</section>
+</main>
+<footer><div class="wrap footer-inner"><div><strong>Наш путеводитель</strong><p>Маршруты из наших выпусков и места на карте.</p></div><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/" target="_blank" rel="noopener">Все места в Atlas</a></div></footer>
+<dialog id="detail" aria-labelledby="detail-title"><div class="detail-body"><button class="close" type="button" aria-label="Закрыть карточку">×</button><div id="detail-content"></div></div></dialog>
+<noscript><div class="wrap">Чтобы открыть карточки и интерактивную карту, включите JavaScript. <a href="https://yulya-dima.github.io/atlas/g/pattayya.html">Открыть полный Атлас Паттайи</a>.</div></noscript>
+</body></html>
