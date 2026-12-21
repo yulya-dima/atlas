@@ -144,6 +144,8 @@ footer{color:var(--muted);font-size:13px;max-width:80ch}
 .hero-cta{display:flex;flex-wrap:wrap;gap:10px}
 .btn-hero{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:12px 18px;font-weight:600;text-decoration:none;color:#14231F;background:#F2B930}
 .btn-hero.ghost{background:#ffffff26;color:#fff;border:1px solid #ffffff80}
+.btn-hero-guide{flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;line-height:1.2}
+.btn-hero-guide-subtitle{font-size:.78em;font-weight:600}
 .hero-count{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;opacity:.96}
 .hero-count b{display:block;font:700 clamp(22px,3vw,30px)/1.1 var(--f-display)}
 @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.12)}}
@@ -186,7 +188,7 @@ footer{color:var(--muted);font-size:13px;max-width:80ch}
       <span class="kick">Юля и Дима · БЕЗ ТОРМОЗОВ</span>
       <h1>Атлас мест</h1>
       <p>Все места, где мы побывали: отзывы, цены из обзоров и таймкоды, если есть видео.</p>
-      <div class="hero-cta"><a class="btn-hero" href="guide/#destinations">Выбрать маршрут</a><a class="btn-hero ghost" id="findPlace" href="#q">Найти место на карте</a><a class="btn-hero ghost" href="#plates">Выбрать город</a></div>
+      <div class="hero-cta"><a class="btn-hero btn-hero-guide" href="guide/#destinations"><span>Выбрать маршрут</span><span class="btn-hero-guide-subtitle">Наш путеводитель</span></a><a class="btn-hero ghost" id="findPlace" href="#q">Найти место на карте</a><a class="btn-hero ghost" href="#plates">Выбрать город</a></div>
       <div class="hero-count">
         <span><b data-h="places">0</b>мест</span>
         <span><b data-h="countries">0</b>стран</span>
