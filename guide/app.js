@@ -95,6 +95,24 @@ const storyPlaceData=window.ATLAS_PLACE_STORIES||{};
 const storyParam=new URLSearchParams(location.search).get('place')||'';
 const ownTransferPattaya='https://yulya-dima.github.io/atlas/tuktuk/';
 const PLACE_BATCH=12;
+function updateSelectReadouts(){
+ for(const control of document.querySelectorAll('.guide-select select')){
+  const text=control.selectedOptions[0]?.textContent?.trim()||'';
+  const display=control.parentElement.querySelector('.guide-select-label');
+  if(display&&display.textContent!==text)display.textContent=text;
+ }
+}
+function initSelectReadouts(){
+ for(const control of document.querySelectorAll('.filter-field select')){
+  if(control.closest('.guide-select'))continue;
+  const wrapper=document.createElement('span'), display=document.createElement('span');
+  wrapper.className='guide-select';display.className='guide-select-label';
+  display.setAttribute('aria-hidden','true');
+  control.replaceWith(wrapper);wrapper.append(control,display);
+  control.addEventListener('change',updateSelectReadouts);
+ }
+ updateSelectReadouts();
+}
 const storyPriority=['plyazh-dzhomten','terminal-21','pirs-bali-hay','ostrov-ko-lan','devichya-bashnya','geyzernoe-ozero','samaya-dlinnaya-kanatnaya-doroga','plyazh-dongtan'];
 const storyRank=new Map(storyPriority.map((id,i)=>[id,i]));
 const storyOrder=[...data].sort((a,b)=>(storyRank.get(a.id)??1000)-(storyRank.get(b.id)??1000));
@@ -173,7 +191,8 @@ function typeOptions(){
  const types=[...new Set(within.filter(p=>themeMatches(p)).map(publicPlaceType).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
  f.innerHTML='<option value="">Все типы</option>'+types.map(t=>'<option>'+e(t)+'</option>').join('');
  if(types.includes(old))f.value=old;
- f.parentElement.hidden=types.length===0;
+ f.closest('.filter-field').hidden=types.length===0;
+ updateSelectReadouts();
 }
 function restorePlaceFilters(){
  const c=guideParams.get('country'),city=guideParams.get('city'),theme=guideParams.get('theme'),type=guideParams.get('type');
@@ -340,6 +359,7 @@ function renderStory(p,{single=false,dialog=false}={}){
  return '<article class="place-story"'+(dialog?'':' id="place-'+e(p.id)+'"')+'><header class="story-header"><p class="eyebrow">'+e([...new Set([p.country,p.city,publicPlaceType(p)].filter(Boolean))].join(' · '))+'</p><'+head+titleId+'>'+e(p.name)+'</'+head+'>'+(s.visit?'<p class="story-visit">'+e(s.visit)+'</p>':'')+'</header>'+storyOutline+'<div class="story-narrative'+(img?' with-photo':'')+'"'+(single?' id="story-about"':'')+'><div class="story-lead">'+leads.map(t=>'<p>'+e(t)+'</p>').join('')+(showTips?'<p><strong>Наш совет:</strong> '+e(s.advice)+'</p>':'')+(showOrientation?'<p class="story-orientation"><strong>Что искать на месте:</strong> '+e(s.orientation)+'</p>':'')+'</div>'+img+'</div>'+routeBody+(s.highlights?.length?'<div class="story-highlights"><strong>Что отметили в поездке:</strong> '+e(s.highlights.join(' · '))+'</div>':'')+healthPrice+videos+footer+'</article>';
 }
 function showCards(){
+ updateSelectReadouts();
  const query=$('#search').value, country=$('#place-country').value,city=$('#place-city').value,type=$('#place-category').value;
  const single=Object.hasOwn(byId,storyParam)?byId[storyParam]:null;
  if(single){
@@ -359,11 +379,12 @@ function showRoute(id=selectedRoute){
  const route=choices.find(t=>t.id===id)||choices[0];if(!route)return;
  selectedRoute=route.id;
  const rc=$('#route-country'), kind=$('#route-kind'), select=$('#route-select');
- rc.hidden=routeMode==='ideas';rc.previousElementSibling.hidden=rc.hidden; rc.value=routeCountry;
- kind.hidden=routeMode==='ideas';kind.previousElementSibling.hidden=kind.hidden;
+ rc.closest('.filter-field').hidden=routeMode==='ideas';rc.value=routeCountry;
+ kind.closest('.filter-field').hidden=routeMode==='ideas';
  kind.innerHTML='<option value="">Все направления</option>'+[...new Set(inCountry.map(r=>r.kind))].map(k=>'<option>'+e(k)+'</option>').join('');
  kind.value=routeKind;
  select.innerHTML=choices.map(r=>'<option value="'+e(r.id)+'">'+e(r.title)+'</option>').join('');select.value=route.id;
+ updateSelectReadouts();
  for(const b of document.querySelectorAll('[data-route-mode]'))b.setAttribute('aria-pressed',String(b.dataset.routeMode===routeMode));
  $('#route-tabs').hidden=routeMode==='real';
  $('#route-tabs').innerHTML=ideas.map(t=>'<button type="button" id="route-'+e(t.id)+'" role="tab" data-route="'+e(t.id)+'" aria-controls="route-panel" aria-selected="'+(t.id===id)+'">'+e(t.tab)+'</button>').join('');
@@ -410,7 +431,7 @@ function pickCountry(c){
  routeMode='real';routeCountry=c;routeKind='';selectedRoute='';
  $('#route-country').value=c;$('#place-country').value=c;$('#episode-country').value=c;$('#episode-season').value='';$('#place-city').value='';$('#place-category').value='';$('#search').value='';storyTheme='';cityOptions();typeOptions();
  category='Все';placeLimit=12;episodeLimit=12;syncSeasons();showRoute();showCards();showEpisodes();
- $('#map-filter').value='country:'+c;if(map)renderMap();
+ $('#map-filter').value='country:'+c;if(map)renderMap();else updateSelectReadouts();
  setPlaceFilterURL('#place-discovery');
  $('#place-discovery').scrollIntoView();
 }
@@ -440,6 +461,7 @@ function episodeChapterGroups(v){
  }).filter(g=>g.chapters.length);
 }
 function showEpisodes(){
+ updateSelectReadouts();
  const query=$('#episode-search').value, playlist=$('#episode-season').value,country=$('#episode-country').value;
  const found=episodes.filter(v=>(!country||v.countries.includes(country))&&(!playlist||v.playlists.includes(playlist))&&matches(query,v.title+' '+episodeChapterGroups(v).flatMap(g=>g.chapters.map(r=>r[1])).join(' ')));
  $('#episode-results').textContent='Найдено: '+found.length+' из '+episodes.length+' выпусков';
@@ -473,6 +495,7 @@ $('#place-count').textContent=data.length+' мест';
 $('#map-filter').innerHTML='<option value="all">Все места</option>'+countries.map(c=>'<option value="country:'+e(c)+'">'+e(c)+'</option>').join('')+routes.filter(t=>t.stops.some(([id])=>Number.isFinite(byId[id]?.lat)&&Number.isFinite(byId[id]?.lng))).map(t=>'<option value="'+e(t.id)+'">'+e(t.tab||t.title)+'</option>').join('');
 let map, pins, tiles;
 function renderMap(){
+ updateSelectReadouts();
  const choice=$('#map-filter').value;const route=routes.find(r=>r.id===choice);
  const points=(route?route.stops.map(([id])=>byId[id]):choice.startsWith('country:')?data.filter(p=>p.country===choice.slice(8)):data).filter(p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng));
  if(!window.L){$('#places-map').innerHTML='<p>Карта не загрузилась. Открой точку через «Маршрут в Google Maps» в карточке места.</p>';return;}
@@ -510,7 +533,7 @@ function initEditorialStory(){
   if(c&&!guideParams.has('route')){
    routeCountry=c;routeMode='real';showRoute();
    $('#episode-country').value=c;syncSeasons();showEpisodes();
-   $('#map-filter').value='country:'+c;if(map)renderMap();
+   $('#map-filter').value='country:'+c;if(map)renderMap();else updateSelectReadouts();
   }
   return;
  }
@@ -523,5 +546,5 @@ function initEditorialStory(){
  const canonical=document.querySelector('link[rel="canonical"]');
  if(canonical)canonical.href=new URL('?place='+encodeURIComponent(storyParam),location.href).href;
 }
-initialRoute();initEditorialStory();showCards();
+initialRoute();initEditorialStory();showCards();initSelectReadouts();
 if(document.body.classList.contains('story-mode')&&location.hash.startsWith('#place-'))requestAnimationFrame(()=>document.getElementById('place-'+storyParam)?.scrollIntoView());

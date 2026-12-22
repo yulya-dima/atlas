@@ -102,3 +102,34 @@ html{scroll-padding-top:5rem}.hero-label{color:#d9ebe4}.stories-section{--story-
 @media(max-width:640px){.place-discovery-head{display:block}.place-topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.place-featured{grid-template-columns:minmax(0,1fr)}.place-preview.with-cover{grid-template-columns:4.7rem minmax(0,1fr)}}
 .story-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:.45rem .7rem}.story-filters label{display:grid;gap:.2rem;margin:0;min-width:0}.story-filters input,.story-filters select{display:block;width:100%;min-height:44px;margin:0}.place-topic[href]{text-decoration:none}.place-featured .place-preview{align-items:center}.place-featured .place-preview.with-cover{grid-template-columns:3.85rem minmax(0,1fr);gap:.55rem}.place-featured .place-preview-copy h4 a{display:inline-flex;align-items:center;min-height:33px}.place-featured .place-preview-copy h4 span{margin-left:.3rem}.place-preview-photo:has(img[hidden]){background:transparent}
 @media(max-width:640px){.story-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.story-filters .place-search{grid-column:span 2}.story-filters label:last-child{grid-column:span 2}}
+/* Readable controls: native semantics, with a wrapping selected-value display. */
+.filters.story-filters,.route-controls .filters.route-filters,.filters.episode-filters{display:grid;max-width:none;min-width:0;width:100%;gap:.6rem .8rem;align-items:end}
+.filters.story-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+.filters.episode-filters,.route-controls .filters.route-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filters .place-search,.filters .episode-search-field,.route-filters .route-release-field{grid-column:1/-1}
+.filters .filter-field,.map-tools .filter-field{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;min-width:0;max-width:none;width:100%;margin:0;overflow-wrap:anywhere}
+.filter-field>span:first-child{color:#193f3a}
+.filters .filter-field input,.filter-field .guide-select{min-height:46px;font-size:.95rem;font-weight:600}
+.filters .filter-field input{width:100%;min-width:0;max-width:none;font-family:inherit}
+.filter-field select{min-width:0;max-width:100%;width:100%;font:inherit}
+.guide-select{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 1rem;align-items:center;gap:.45rem;min-width:0;padding:.58rem .75rem;line-height:1.35;color:#12383a;background:#fff;border:1px solid #8eafab;border-radius:11px}
+.guide-select::after{content:"";width:.47rem;height:.47rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.13rem) rotate(45deg);justify-self:center;pointer-events:none}
+.guide-select select,.filters .guide-select select,.map-tools .guide-select select{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;min-width:0;max-width:none;min-height:100%;padding:0;margin:0;opacity:0;cursor:pointer}
+.guide-select-label{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;pointer-events:none}
+.guide-select:focus-within{outline:2px solid #087c78;outline-offset:3px}
+.map-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.6rem .8rem}.map-tools .button{margin:0;justify-self:start}
+.top-inner nav{min-width:0;flex-wrap:wrap}
+.button,.place-clear,.place-destination,.place-topic,.episode-card summary,.route-tabs button,.categories button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.place-topic strong,.place-topic span,.place-destination,.country-cover span,.place-preview-meta,.story-footer,.place-jumps a{overflow-wrap:anywhere}
+.place-list-controls,.place-jumps,.place-preview-actions,.story-actions,.detail-actions,.country-cover span{min-width:0}
+.place-list-controls button{flex:0 1 auto}
+@media(max-width:640px){
+ .filters.story-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters.story-filters .filter-field:last-child{grid-column:1/-1}
+ .route-controls .filters.route-filters,.filters.episode-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .map-tools{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+ .filters.story-filters,.route-controls .filters.route-filters,.filters.episode-filters{grid-template-columns:minmax(0,1fr)}
+ .place-list-controls{width:100%;gap:.4rem}
+}
