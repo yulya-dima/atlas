@@ -78,7 +78,7 @@ const countries=['Таиланд','Россия','Азербайджан','Вь�
 const countrySub={'Таиланд':'Паттайя, Бангкок и острова','Россия':'Алтай, Байкал и Дальний Восток','Азербайджан':'Баку и Апшерон','Вьетнам':'Остров Фукуок','Китай':'Хэйхэ через Амур'};
 const countWord=(n,w)=>n+' '+w[(n%100>=11&&n%100<=14)?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
 function countryOptions(all='Все страны'){return '<option value="">'+all+'</option>'+countries.map(k=>'<option>'+k+'</option>').join('');}
-const countryCover={'Таиланд':'photos/country-thailand-v2.webp','Россия':real.find(r=>r.country==='Россия')?.photo,'Азербайджан':'photos/country-azerbaijan.webp','Вьетнам':real.find(r=>r.country==='Вьетнам')?.photo,'Китай':real.find(r=>r.country==='Китай')?.photo};
+const countryCover={'Таиланд':'photos/country-thailand-v3.webp','Россия':'photos/country-russia-v2.webp','Азербайджан':'photos/country-azerbaijan-v2.webp','Вьетнам':'photos/country-vietnam-v2.webp','Китай':real.find(r=>r.country==='Китай')?.photo};
 const categories=['Все',...new Set(data.map(p=>p.category)),'Сохранённое'];
 let routeMode=real.length?'real':'ideas',routeKind='',routeCountry='',placeLimit=12;
 const norm=x=>String(x??'').normalize('NFC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
