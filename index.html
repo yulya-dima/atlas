@@ -196,7 +196,7 @@ footer{color:var(--muted);font-size:13px;max-width:80ch}
       <span class="kick">Юля и Дима · БЕЗ ТОРМОЗОВ</span>
       <h1>Атлас мест</h1>
       <p>Все места, где мы побывали: отзывы, цены из обзоров и таймкоды, если есть видео.</p>
-      <div class="hero-cta"><a class="btn-hero btn-hero-guide" href="guide/#destinations"><span>Выбрать маршрут</span><span class="btn-hero-guide-subtitle">Наш путеводитель</span></a><a class="btn-hero ghost" id="findPlace" href="#q">Найти место на карте</a><a class="btn-hero ghost" href="#plates">Выбрать город</a></div>
+      <div class="hero-cta"><a class="btn-hero btn-hero-guide" href="guide/#destinations"><span>Выбрать маршрут</span><span class="btn-hero-guide-subtitle">Наш путеводитель</span></a><a class="btn-hero ghost" id="findPlace" href="#q">Найти место на карте</a><a class="btn-hero ghost" href="#plates">Выбрать регион</a></div>
       <div class="hero-count">
         <span><b data-h="places">0</b>мест</span>
         <span><b data-h="countries">0</b>стран</span>
@@ -217,15 +217,15 @@ footer{color:var(--muted);font-size:13px;max-width:80ch}
     <div class="stats" id="stats"></div>
     <nav class="cities" id="cities" aria-label="Города"></nav>
   </header>
-  <section class="plates-wrap reveal" id="plates" aria-label="Страны и города">
+  <section class="plates-wrap reveal" id="plates" aria-label="Страны и регионы">
     <h2 class="plates-h">Страны</h2><div class="plates sm" id="countryPlates"></div>
-    <h2 class="plates-h" id="cityHead">Города</h2><div class="plates sm" id="cityPlates"></div>
+    <h2 class="plates-h" id="cityHead">Регионы</h2><div class="plates sm" id="cityPlates"></div>
   </section>
 
   <section class="tools" id="tools" aria-label="Поиск и фильтры">
     <div class="chips" id="countries" role="group" aria-label="Страна"></div>
-    <div class="chips sub" id="citychips" role="group" aria-label="Город" hidden></div>
-    <div class="chips sub" id="towns" role="group" aria-label="Посёлок" hidden></div>
+    <div class="chips sub" id="citychips" role="group" aria-label="Регион" hidden></div>
+    <div class="chips sub" id="towns" role="group" aria-label="Населённый пункт, остров или район" hidden></div>
     <div class="chips" id="types" role="group" aria-label="Папка"></div>
     <div class="chips sub" id="subtypes" role="group" aria-label="Что именно" hidden></div>
     <div class="chips cols-pick" id="cols" role="group" aria-label="Подборки"></div>
@@ -248,6 +248,7 @@ footer{color:var(--muted);font-size:13px;max-width:80ch}
   </div>
 
   <script src="atlas-ui.js"></script>
+  <script src="atlas-geography.js"></script>
   <footer><style>.seen{display:inline-flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:var(--jade-soft);color:var(--jade);border-radius:999px;padding:7px 16px;margin:0 0 8px;font:500 13px var(--f-body)}.seen b{font:700 15px var(--f-display);color:var(--ink)}.seen .sep{opacity:.35}.seen[hidden],.seen [hidden]{display:none}@media (max-width:520px){.seen{border-radius:18px}.seen .sep{display:none}}</style><div class="seen" id="seen" hidden><span id="seenDay" hidden>Сегодня (по Новосибирску): <b id="seenT"></b> <span class="sep">·</span></span><span>Всего: <b id="seenA"></b> <span id="seenW">человек</span></span><span id="seenDate" hidden></span></div><script>
   fetch('counter.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(raw => {
     const info = AtlasUI.counterValues(raw);
@@ -462,6 +463,14 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const {hasPoint, exactPoint, historicalPoint, routePoint, placeQuery, priceSource} = AtlasUI;
+const atlasGeo = window.AtlasGeography;
+const geoOf = p => atlasGeo ? atlasGeo.describe(p) : {country:p.страна,region:p.рег||'Другие места',locality:p.пункт||p.город||''};
+const geoRegion = p => p.geo.region;
+const geoLocality = p => p.geo.locality;
+const geoPath = p => [...new Set([geoLocality(p),geoRegion(p),p.страна].filter(Boolean))].join(' · ');
+const atlasPlaceQuery = p => p.geo.reviewed
+  ? placeQuery({...p,город:[geoLocality(p),geoRegion(p)].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ')})
+  : placeQuery(p);
 function closeToken(a,b){
   if (a === b) return true;
   if (Math.abs(a.length-b.length) > 1) return false;
@@ -488,7 +497,8 @@ const kmTxt = d => d < 1 ? Math.round(d*1000)+' м' : (d < 10 ? d.toFixed(1).rep
 
 D.forEach((p,i) => {
   p.i = i;
-  const names = [p.название,p.лат,p.en,p.город,p.гор,p.рег,p.пункт,p.район,...(p.псевдонимы||[])];
+  p.geo = geoOf(p);
+  const names = [p.название,p.лат,p.en,p.город,p.гор,p.рег,p.пункт,p.район,geoRegion(p),geoLocality(p),...(p.псевдонимы||[])];
   p.searchTokens = [...new Set(norm(names.join(' ')).split(' '))];
   p.hay = norm([...names,p.страна,p.папка,p.тип,p.геопроверка?.displayNote||p.отзыв,...(p.метки||[])].join(' '));
 });
@@ -502,7 +512,7 @@ function filtered(){
   const q = norm(S.q).trim();
   const cf = colFn(S.col);
   const base = D.filter(p => (!S.country || p.страна === S.country) && (!S.folder || p.папка === S.folder) && (!S.type || p.тип === S.type)
-    && (!S.city || (p.рег || 'Другие места') === S.city) && (!S.town || p.пункт === S.town) && (!cf || cf(p))
+    && (!S.city || geoRegion(p) === S.city) && (!S.town || geoLocality(p) === S.town) && (!cf || cf(p))
     && (!S.nopt || !hasPoint(p)) && (!S.video || p.видео.some(v => v.id === S.video)));
   const words = q.split(' ').filter(Boolean);
   let F = words.length ? base.filter(p => words.every(w => p.hay.includes(w))) : base;
@@ -524,17 +534,17 @@ function chips(){
   const cnt = {}; D.forEach(p => cnt[p.страна] = (cnt[p.страна]||0)+1);
   const cs = [['', 'Все страны', Object.keys(cnt).length], ...Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n]) => [k,k,n])];
   $('countries').innerHTML = cs.map(([k,l,n]) => `<button class="chip" data-c="${esc(k)}" aria-pressed="${S.country===k}">${esc(l)} <small>${n}</small></button>`).join('');
-  const gc = {}; D.filter(p => S.country && p.страна === S.country).forEach(p => { const g = p.рег || 'Другие места'; gc[g] = (gc[g]||0)+1; });
-  const gs = Object.entries(gc).sort((a,b) => (a[0]==='Другие места')-(b[0]==='Другие места') || b[1]-a[1]);
+  const gc = {}; D.filter(p => S.country && p.страна === S.country).forEach(p => { const g = geoRegion(p); gc[g] = (gc[g]||0)+1; });
+  const gs = Object.entries(gc).sort((a,b) => (a[0]===(atlasGeo?.unassigned||'Другие места'))-(b[0]===(atlasGeo?.unassigned||'Другие места')) || b[1]-a[1]);
   $('citychips').hidden = !S.country;
-  $('citychips').innerHTML = '<span class="by">Города:</span> ' + [['', Object.values(gc).reduce((a,b)=>a+b,0)], ...gs]
-    .map(([k,n]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${(S.city||'')===k}">${esc(k||'Все города')} <small>${n}</small></button>`).join('');
-  const tw = {}; D.filter(p => S.city && p.страна === S.country && (p.рег || 'Другие места') === S.city && p.пункт).forEach(p => tw[p.пункт] = (tw[p.пункт]||0)+1);
+  $('citychips').innerHTML = '<span class="by">Регионы:</span> ' + [['', Object.values(gc).reduce((a,b)=>a+b,0)], ...gs]
+    .map(([k,n]) => `<button class="chip" data-g="${esc(k)}" aria-pressed="${(S.city||'')===k}">${esc(k||'Все регионы')} <small>${n}</small></button>`).join('');
+  const tw = {}; D.filter(p => S.city && p.страна === S.country && geoRegion(p) === S.city && geoLocality(p)).forEach(p => { const name=geoLocality(p); tw[name] = (tw[name]||0)+1; });
   const tws = Object.entries(tw).sort((a,b) => b[1]-a[1]);
   $('towns').hidden = tws.length < 2;
   $('towns').innerHTML = '<span class="by">Где именно:</span> ' + [['', tws.reduce((a,x)=>a+x[1],0)], ...tws]
     .map(([k,n]) => `<button class="chip" data-w="${esc(k)}" aria-pressed="${(S.town||'')===k}">${esc(k||'Все')} <small>${n}</small></button>`).join('');
-  const base = D.filter(p => (!S.country || p.страна === S.country) && (!S.city || (p.рег || 'Другие места') === S.city) && (!S.town || p.пункт === S.town)), fc = {};
+  const base = D.filter(p => (!S.country || p.страна === S.country) && (!S.city || geoRegion(p) === S.city) && (!S.town || geoLocality(p) === S.town)), fc = {};
   base.forEach(p => fc[p.папка] = (fc[p.папка]||0)+1);
   const fs = [['',S.country ? 'Все места '+(VCOUNTRY[S.country]||S.country) : 'Все места',base.length], ...FOLDERS.filter(f => fc[f]).map(f => [f,f,fc[f]])];
   $('types').innerHTML = fs.map(([k,l,n]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.folder===k}">${esc(l)} <small>${n}</small></button>`).join('');
@@ -564,7 +574,7 @@ function list(){
   for (const p of F){
     const L = key(p)[0].toUpperCase();
     if (!S.near && S.sort === 'abc' && L !== last){ h += `<div class="letter" id="L-${L}">${L}</div>`; last = L; }
-    h += `<button class="item" data-i="${p.i}" aria-current="${S.sel===p}"><span class="n">${esc(p.название)}${RATE[p.оценка]?`<span class="r" title="${esc(RATE[p.оценка][1])}">${RATE[p.оценка][1].slice(0,2)}</span>`:''}</span><span class="m">${esc(p.город||p.страна)}${S.near&&p.dist<1e9?' · '+kmTxt(p.dist):''}${historicalPoint(p)?' · архив':!exactPoint(p)?' · координаты уточняем':''}</span><span class="t">${esc(p.тип)}</span></button>`;
+    h += `<button class="item" data-i="${p.i}" aria-current="${S.sel===p}"><span class="n">${esc(p.название)}${RATE[p.оценка]?`<span class="r" title="${esc(RATE[p.оценка][1])}">${RATE[p.оценка][1].slice(0,2)}</span>`:''}</span><span class="m">${esc(geoLocality(p)||geoRegion(p)||p.страна)}${S.near&&p.dist<1e9?' · '+kmTxt(p.dist):''}${historicalPoint(p)?' · архив':!exactPoint(p)?' · координаты уточняем':''}</span><span class="t">${esc(p.тип)}</span></button>`;
   }
   $('list').innerHTML = h;
   const vf = $('vidfilter');
@@ -583,7 +593,7 @@ var LM=null, LG=null, LR=null, LKEY='';
 function schema(F){
   const sel=S.sel;
   const pts=F.filter(hasPoint);
-  $('maptitle').innerHTML=`<b>${esc(S.video?'Места ролика':S.col==='автодом'?'🚐 Маршрут автодома':S.near?'Рядом с вами':(S.city||S.country||'Все страны'))}</b> · ${pts.length} на карте${pts.some(p=>!exactPoint(p))?` (из них ${pts.filter(p=>!exactPoint(p)).length} примерно)`:''}${F.length>pts.length?` · <button class="linkbtn" id="nopt">${F.length-pts.length} без метки</button>`:''}`;
+  $('maptitle').innerHTML=`<b>${esc(S.video?'Места ролика':S.col==='автодом'?'🚐 Маршрут автодома':S.near?'Рядом с вами':(S.town||S.city||S.country||'Все страны'))}</b> · ${pts.length} на карте${pts.some(p=>!exactPoint(p))?` (из них ${pts.filter(p=>!exactPoint(p)).length} примерно)`:''}${F.length>pts.length?` · <button class="linkbtn" id="nopt">${F.length-pts.length} без метки</button>`:''}`;
   const nb=$('nopt'); if(nb) nb.onclick=()=>{S.nopt=1; S.sel=null; render(); const b=document.querySelector('[data-tab=list]'); if(b) b.click();};
   if(!window.L){ $('lmap').textContent='Карта не загрузилась — места есть в списке слева.'; return; }
   if(!LM){ LM=L.map('lmap',{scrollWheelZoom:false});
@@ -601,7 +611,7 @@ function schema(F){
   if(LR){LR.remove();LR=null;}
   if(S.col==='автодом'){ const r=routePts(); LR=L.polyline(r.map(p=>[p.lat,p.lng]),{color:css.getPropertyValue('--jade'),weight:3,opacity:.8,dashArray:'6 6',className:'route-anim'}).addTo(LM); }
   if(S.near){ L.circleMarker([S.near.lat,S.near.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1e5bff',fillOpacity:1}).bindTooltip('Вы здесь').addTo(LG); }
-  const key=[S.country,S.folder,S.type,S.video,S.q,S.col,S.city,!!S.near].join('|');
+  const key=[S.country,S.folder,S.type,S.video,S.q,S.col,S.city,S.town,S.nopt,!!S.near].join('|');
   if(key!==LKEY && pts.length){ LKEY=key; LM.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])),{padding:[30,30],maxZoom:15}); }
   else if(sel&&sel.lat){ LM.setView([sel.lat,sel.lng],Math.max(LM.getZoom(),14)); }
 }
@@ -632,8 +642,8 @@ function card(){
   const maps = historical ? '' : !pin && p.источник_адреса ? '<a class="btn" target="_blank" rel="noopener" href="'+esc(p.источник_адреса)+'">Источник адреса</a>' : p.геопроверка?.unlocated ? '' : exact ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}">Google Карты</a>
       <a class="btn" target="_blank" rel="noopener" href="https://yandex.ru/maps/?pt=${p.lng},${p.lat}&z=16&l=map">Яндекс Карты</a>
       <a class="btn" target="_blank" rel="noopener" href="https://2gis.ru/geo/${p.lng},${p.lat}">2ГИС</a>`
-    : `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(placeQuery(p))}">Найти по названию в Google Картах</a>
-      <a class="btn" target="_blank" rel="noopener" href="https://yandex.ru/maps/?text=${encodeURIComponent(placeQuery(p))}">Найти по названию в Яндекс Картах</a>`;
+    : `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(atlasPlaceQuery(p))}">Найти по названию в Google Картах</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://yandex.ru/maps/?text=${encodeURIComponent(atlasPlaceQuery(p))}">Найти по названию в Яндекс Картах</a>`;
   const vids = p.видео.map(v => `<div class="vid"><span class="vt">${esc(v.название)}</span>
       <span class="vm"><span>${esc(dt(v.дата))}</span>${displayNote && v.сек===0 ? '<span>ссылка с начала ролика</span>' : `<span>место на <span class="tc">${tc(v.сек)}</span></span>`}
       <button class="linkish" data-v="${esc(v.id)}">все места из этого ролика (${videos[v.id].места.length})</button></span>
@@ -642,7 +652,7 @@ function card(){
       ${v.vk?`<a class="btn vk" target="_blank" rel="noopener" href="https://vkvideo.ru/video${VK}_${v.vk}?t=${v.сек}">▶ ВК Видео</a>`:''}</span></div>`).join('');
   const near = canRoute ? D.filter(o => o !== p && routePoint(o) && o.страна === p.страна).map(o => [o, km(p,o)]).filter(([,d]) => d >= 0.001).sort((a,b)=>a[1]-b[1]).slice(0,5) : [];
   el.innerHTML = `
-    <div class="kicker"><span class="type">${esc(p.тип)}</span><span>${esc([p.город,p.страна].filter(Boolean).join(', '))}</span>
+    <div class="kicker"><span class="type">${esc(p.тип)}</span><span>${esc(geoPath(p))}</span>
       ${rate?`<span class="badge ${rate[0]}">${rate[1]}</span>`:(mood?`<span class="mood ${mood[0]}">${mood[0]==='good'?'♥':mood[0]==='bad'?'✕':'○'} ${mood[1]}</span>`:'')}
       ${p.бюджет?`<span class="tagx">💰 ${esc(p.бюджет)}</span>`:''}${(p.метки||[]).map(m=>`<span class="tagx">${esc(m)}</span>`).join('')}</div>
     <h2>${esc(p.название)}</h2><a class="src" href="m/${p.якорь}.html">Отдельная страница места →</a>
@@ -683,10 +693,10 @@ function render(){
   chips(); schema(F); card();
   const autoKm = Math.round(routeKm());
   $('stats').innerHTML = `<span><b>${new Set(D.map(p=>p.страна)).size}</b>стран</span>
-    <span><b>${new Set(D.filter(p=>p.гор).map(p=>p.страна+p.гор)).size}</b>городов</span><span><b>${D.length}</b>мест</span>
+    <span><b>${new Set(D.filter(p=>geoLocality(p)&&geoLocality(p)!==atlasGeo?.localUnknown).map(p=>p.страна+'|'+geoLocality(p))).size}</b>ориентиров</span><span><b>${D.length}</b>мест</span>
     <span><b>${Object.keys(videos).length}</b>роликов</span><span><b>${D.filter(p=>p.оценка==='советуем').length}</b>советуем</span>
     ${autoKm?`<span><b>≈${autoKm.toLocaleString('ru')} км</b>на автодоме между точками</span>`:''}`;
-  $('cities').innerHTML = '<span class="by">Города:</span> ' + CITIES.map(c => `<a href="g/${c.слаг}.html">${esc(c.имя)} <small>${c.n}</small></a>`).join('');
+  $('cities').innerHTML = '<span class="by">Готовые подборки:</span> ' + CITIES.map(c => `<a href="g/${c.слаг}.html">${esc(c.имя)} <small>${c.n}</small></a>`).join('');
   $('draftinfo').textContent = `${D.length} мест из ${Object.keys(videos).length} роликов, ${(n=>n+' '+(n%10==1&&n%100!=11?'страна':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'страны':'стран'))(new Set(D.map(p=>p.страна)).size)}.`;
 }
 function routePts(){ return D.filter(p => p.автодом && p.lat && !historicalPoint(p)).map(p => { const v = p.видео.filter(v => /автодом|vanlife/i.test(v.название||''))
@@ -713,15 +723,15 @@ document.addEventListener('click', e => {
   if (t.id === 'clearcity'){ resetFilters(); setAtlasView('#all'); render(); return; }
   if (t.id === 'nearme' || t.id === 'locme'){ if (S.near){ S.near = null; S.sort = 'abc'; render(); return; }
     if (!navigator.geolocation){ alert('Телефон не даёт геолокацию'); return; }
-    navigator.geolocation.getCurrentPosition(pos => { S.near = {lat:pos.coords.latitude, lng:pos.coords.longitude}; S.country = ''; S.city = ''; render(); },
+    navigator.geolocation.getCurrentPosition(pos => { S.near = {lat:pos.coords.latitude, lng:pos.coords.longitude}; S.country = ''; S.city = ''; S.town = ''; render(); },
       () => alert('Разрешите доступ к местоположению, чтобы показать места рядом')); return; }
-  if (t.dataset.col !== undefined){ S.col = S.col === t.dataset.col ? '' : t.dataset.col; if (S.col === 'автодом') S.country = ''; render(); return; }
+  if (t.dataset.col !== undefined){ S.col = S.col === t.dataset.col ? '' : t.dataset.col; if (S.col === 'автодом') { S.country = ''; S.city = ''; S.town = ''; } render(); return; }
   if (t.dataset.lang !== undefined){ S.lang = t.dataset.lang; render(); return; }
   if (t.dataset.tab){ setTab(t.dataset.tab); return; }
   if (t.dataset.v){ resetFilters(); S.video = t.dataset.v; setAtlasView('#v-'+S.video); setTab('list'); render(); return; }
   if (t.dataset.c !== undefined){ S.country = t.dataset.c; S.city = ''; S.town = ''; S.folder = ''; S.type = ''; S.video = ''; S.nopt = 0; setAtlasView(S.country?'#c-'+encodeURIComponent(S.country):'#all'); render(); return; }
   if (t.dataset.w !== undefined){ S.town = t.dataset.w; S.folder = ''; S.type = ''; S.sel = null; render(); return; }
-  if (t.dataset.g !== undefined){ S.city = t.dataset.g; S.town = ''; S.folder = ''; S.type = ''; S.video = ''; S.nopt = 0; S.sel = null; if(location.hash.startsWith('#v-'))setAtlasView('#all',true); render(); return; }
+  if (t.dataset.g !== undefined){ S.city = t.dataset.g; S.town = ''; if(S.city&&!S.country){const countries=[...new Set(D.filter(p=>geoRegion(p)===S.city).map(p=>p.страна))];if(countries.length===1)S.country=countries[0];} S.folder = ''; S.type = ''; S.video = ''; S.nopt = 0; S.sel = null; if(location.hash.startsWith('#v-'))setAtlasView('#all',true); render(); return; }
   if (t.dataset.f !== undefined){ S.folder = t.dataset.f; S.type = ''; render(); return; }
   if (t.dataset.t !== undefined){ S.type = t.dataset.t; render(); return; }
   if (t.dataset.l){ document.getElementById('L-'+t.dataset.l)?.scrollIntoView({block:'start', behavior:'smooth'}); return; }
@@ -746,8 +756,9 @@ function applyHash(){
   if (country) S.country = country;
   if (c){
     const q = D.find(p => p.гор === c.имя && p.страна === c.страна) || {};
-    S.city = q.рег || c.имя;
-    S.town = q.рег && q.рег !== c.имя ? c.имя : '';
+    const scope = atlasGeo?.legacyScope(c,D);
+    S.city = scope ? scope.region : (q.рег || c.имя);
+    S.town = scope ? scope.town : (q.рег && q.рег !== c.имя ? c.имя : '');
     S.country = c.страна;
   }
   if (p){ S.sel = p; if (!v) S.country = p.страна; }
@@ -764,7 +775,7 @@ function applyHash(){
 addEventListener('hashchange', () => {
   if (!applyHash() && !location.hash) { resetFilters(); S.country='Таиланд'; S.sel=byAnchor['belyy-hram']||null; setTab('list'); render(); }
 });
-$('q').addEventListener('input', e => { S.q = e.target.value; if (S.q) S.country = ''; render(); });
+$('q').addEventListener('input', e => { S.q = e.target.value; if (S.q) { S.country = ''; S.city = ''; S.town = ''; } render(); });
 $('findPlace').addEventListener('click', () => $('q').focus());
 if (!applyHash()){
   S.sel = byAnchor['belyy-hram'] || null;
@@ -777,9 +788,9 @@ if (!applyHash()){
   const фото = p => !p ? '' : p.кадр ? `k/${p.якорь}.jpg` : (p.видео && p.видео[0] ? `https://i.ytimg.com/vi/${p.видео[0].id}/hqdefault.jpg` : '');
   const группы = страна => {
     const м = {};
-    D.filter(p => !страна || p.страна === страна).forEach(p => { const к = p.рег || 'Другие места'; (м[к] ||= []).push(p); });
+    D.filter(p => !страна || p.страна === страна).forEach(p => { const к = geoRegion(p); (м[к] ||= []).push(p); });
     return Object.entries(м).map(([имя, пп]) => ({имя, n: пп.length, top: лучший(пп)}))
-      .sort((a,b) => (a.имя==='Другие места')-(b.имя==='Другие места') || b.n-a.n);
+      .sort((a,b) => (a.имя===(atlasGeo?.unassigned||'Другие места'))-(b.имя===(atlasGeo?.unassigned||'Другие места')) || b.n-a.n);
   };
   function плашкиСтран(){
     const страны = [...new Set(D.map(p=>p.страна))].map(c => { const пп = D.filter(p=>p.страна===c); return {c, n: пп.length, top: лучший(пп)}; })
@@ -787,7 +798,7 @@ if (!applyHash()){
     $('countryPlates').innerHTML = страны.map(x => `<button class="plate${S.country===x.c?' on':''}" data-c="${esc(x.c)}" aria-pressed="${S.country===x.c}"><img loading="lazy" src="${esc(фото(x.top))}" alt=""><span><b>${esc(x.c)}</b><small>${x.n} мест</small></span></button>`).join('');
   }
   function плашкиГородов(){
-    $('cityHead').textContent = S.country ? 'Где мы были: ' + S.country : 'Крупнейшие места по городам';
+    $('cityHead').textContent = S.country ? 'Регионы: ' + S.country : 'Регионы и направления';
     const все = группы(S.country);
     const видимые = S.country ? все : все.slice(0, 12);
     $('cityPlates').innerHTML = (S.country==='Таиланд' ? `<a class="plate tukplate" href="tuktuk/"><img loading="lazy" src="tuktuk/tuk.jpg" alt=""><svg class="tukico" viewBox="0 0 120 80" aria-hidden="true"><path d="M16 56 V34 Q16 12 40 10 H80 Q104 12 104 34 V56 Z" fill="#F2B930" stroke="#14231F" stroke-width="4" stroke-linejoin="round"/><path d="M10 36 Q60 22 110 36 L108 44 Q60 32 12 44 Z" fill="#e11d48" stroke="#14231F" stroke-width="3"/><path d="M30 46 H90" stroke="#14231F" stroke-width="3"/><rect x="6" y="50" width="12" height="10" rx="2" fill="#14231F"/><circle cx="34" cy="64" r="11" fill="#14231F"/><circle cx="34" cy="64" r="4" fill="#F2B930"/><circle cx="86" cy="64" r="11" fill="#14231F"/><circle cx="86" cy="64" r="4" fill="#F2B930"/></svg><span><b>🛺 Тук-туки Паттайи</b><small>карта маршрутов</small></span></a>` : '') + видимые.map(c => `<button class="plate${S.city===c.имя?' on':''}" data-g="${esc(c.имя)}" aria-pressed="${S.city===c.имя}"><img loading="lazy" src="${esc(фото(c.top))}" alt=""><span><b>${esc(c.имя)}</b><small>${c.n} мест</small></span></button>`).join('')
