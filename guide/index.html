@@ -3,24 +3,31 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://yulya-dima.github.io/atlas/guide/"><meta name="theme-color" content="#093439">
 <title>Наш путеводитель</title><meta name="description" content="Путеводитель по нашим поездкам: Таиланд, Россия, Азербайджан, Вьетнам и Китай. Остановки, карта, кадры и таймкоды.">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=episode-catalog-1">
-<script defer src="vendor/leaflet.js"></script><script defer src="places.js"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="app.js?v=episode-catalog-1"></script>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=editorial-1">
+<script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="app.js?v=editorial-1"></script>
 </head><body>
-<a class="skip" href="#routes">К маршрутам</a>
+<a class="skip" href="#places">К статьям о местах</a>
 <header id="top" class="topbar"><div class="wrap top-inner">
-<a class="brand" href="#top"><span class="emblem" aria-hidden="true">🌊</span><span>Наш путеводитель<small>Atlas · маршруты из выпусков</small></span></a>
-<nav aria-label="Разделы путеводителя"><a href="#destinations">Страны</a><a href="#routes">Маршруты</a><a href="#episodes">Выпуски</a><a href="#places">Места</a><a href="#map">Карта</a><a href="../">Atlas</a></nav>
+<a class="brand" href="#top"><span class="emblem" aria-hidden="true">🌊</span><span>Наш путеводитель<small>Наши заметки из поездок</small></span></a>
+<nav aria-label="Разделы путеводителя"><a href="#destinations">Страны</a><a href="#places">Места</a><a href="#routes">Маршруты</a><a href="#episodes">Выпуски</a><a href="#map">Карта</a><a href="../">Atlas</a></nav>
 </div></header>
 <main>
 <section class="hero"><div class="wrap hero-inner"><div class="hero-copy">
-<h1>Наш<br>путеводитель</h1>
-<p><strong>Мы уже там были. Теперь вам проще туда поехать.</strong></p><p>Наши маршруты, любимые места и советы, которые пригодятся в дороге.</p>
-<div class="hero-actions"><a class="button primary" href="#destinations">Выбрать страну</a><a class="button ghost" href="#map">Открыть карту</a></div>
+<p class="eyebrow hero-label">Путевые заметки</p><h1>Наш<br>путеводитель</h1>
+<p><strong>Мы уже там были. Теперь вам проще туда поехать.</strong></p><p>Что нам запомнилось, как добраться и что посмотреть. Сначала рассказ о месте, а видео для тех, кому хочется увидеть всё своими глазами.</p>
+<div class="hero-actions"><a class="button primary" href="#places">Читать о местах</a><a class="button ghost" href="#destinations">Выбрать страну</a></div>
 </div><figure class="hero-photo"><img src="photos/plyazh-dzhomten.webp" alt="Пляж Джомтьен в Паттайе, кадр из нашего выпуска" decoding="async" fetchpriority="high"><figcaption>Джомтьен <span>Кадр из нашего видео</span></figcaption></figure></div></section>
-<div class="wrap value"><div><strong id="route-count">Поездки из наших выпусков</strong><span>из выпусков и автопутешествий</span></div><div><strong id="place-count">Проверенные остановки</strong><span>со ссылками на наши видео</span></div><div><strong>Цены с датой</strong><span>что платили тогда, а не обещание тарифа сегодня</span></div></div>
-<section class="wrap content" id="destinations"><div class="head"><p class="eyebrow">Пять стран</p><h2>Куда едем?</h2><p>Выбери страну, чтобы увидеть её поездки, места и выпуски.</p></div><div id="country-covers" class="country-covers"></div></section>
+<div class="wrap value"><div><strong id="route-count">Поездки из наших выпусков</strong><span>из выпусков и автопутешествий</span></div><div><strong id="place-count">Места из наших поездок</strong><span>с заметками и советами</span></div><div><strong>Цены с датой</strong><span>что платили тогда, а не обещание тарифа сегодня</span></div></div>
+<section class="wrap content" id="destinations"><div class="head"><p class="eyebrow">Пять стран</p><h2>Куда едем?</h2><p>Выбери страну, чтобы читать о местах, где мы побывали.</p></div><div id="country-covers" class="country-covers"></div></section>
+<section class="wrap content stories-section" id="places">
+<nav id="story-back" class="story-back" aria-label="Вернуться к путеводителю" hidden><a href="./#places">← Все места путеводителя</a></nav>
+<div class="head stories-intro"><p class="eyebrow">Путевые заметки</p><h2>Где мы побывали</h2><p>О каждом месте рассказываем отдельно: что там запомнилось, как спланировать дорогу и в каком нашем выпуске это можно увидеть.</p></div>
+<div class="filters story-filters"><label for="place-country">Страна</label><select id="place-country"></select><label for="place-city">Город или район</label><select id="place-city"><option value="">Все города и районы</option></select><label for="search">Поиск по местам</label><input id="search" type="search" placeholder="Например, Джомтьен или Terminal 21" autocomplete="off"></div>
+<div id="categories" class="categories" aria-label="Темы статей"></div><p id="results" class="result" aria-live="polite"></p>
+<div id="cards" class="story-feed"></div><button id="places-more" type="button" class="button dark-outline">Читать ещё о местах</button>
+</section>
 <section class="wrap content" id="routes">
-<div class="head"><p class="eyebrow">Маршруты</p><h2>С чего начать</h2><p>«Наши поездки» показывают, куда мы ездили в конкретном выпуске. «Идеи на день» объединяют места из разных видео.</p></div>
+<div class="head"><p class="eyebrow">Маршруты</p><h2>С чего начать</h2><p>«Наши поездки» показывают, куда мы ездили и в каком порядке. «Идеи на день» помогут составить свой план из мест, которые мы знаем.</p></div>
 <div class="route-controls"><div class="categories" aria-label="Вид маршрута"><button type="button" data-route-mode="real" aria-pressed="true">Наши поездки и экскурсии</button><button type="button" data-route-mode="ideas" aria-pressed="false">Идеи на день</button></div><div class="filters"><label for="route-country">Страна</label><select id="route-country"></select><label for="route-kind">Направление</label><select id="route-kind"></select><label for="route-select">Выбрать поездку</label><select id="route-select"></select></div></div>
 <div class="route-tabs" id="route-tabs" role="tablist" aria-label="Выбрать маршрут"></div>
 <div class="route-panel" id="route-panel" role="tabpanel"></div>
@@ -29,12 +36,6 @@
 <div class="head"><p class="eyebrow">Архив с канала</p><h2>Архив поездок и выпусков</h2><p>Найди выпуск по названию, стране или плейлисту. Если есть таймкоды, можно перейти сразу к нужному моменту.</p></div>
 <div class="filters episode-filters"><label for="episode-search">Поиск по выпускам</label><input id="episode-search" type="search" placeholder="Например, Аюттхая или снорклинг" autocomplete="off"><label for="episode-country">Страна</label><select id="episode-country"></select><label for="episode-season">Плейлист</label><select id="episode-season"><option value="">Все плейлисты</option></select></div>
 <div class="episode-platforms" role="group" aria-label="Канал на видеоплощадках"><a class="button filled" href="https://www.youtube.com/@Uliya_Dima" target="_blank" rel="noopener noreferrer">YouTube</a><a class="button dark-outline" href="https://rutube.ru/channel/10680831/" target="_blank" rel="noopener noreferrer">RUTUBE</a><a class="button dark-outline" href="https://vkvideo.ru/@uliia_dima" target="_blank" rel="noopener noreferrer">VK Видео</a></div><p id="episode-results" class="result" aria-live="polite"></p><div id="episode-list" class="episode-list"></div><button id="episode-more" type="button" class="button dark-outline">Показать ещё</button>
-</section>
-<section class="wrap content" id="places">
-<div class="head"><p class="eyebrow">Места</p><h2>Остановки из выпусков</h2><p>Нажми на карточку, чтобы увидеть совет, как добраться, и открыть видео с нужной секунды.</p></div>
-<div class="filters"><label for="place-country">Страна</label><select id="place-country"></select><label for="search">Поиск по городу или месту</label><input id="search" type="search" placeholder="Например, Джомтьен или Terminal 21" autocomplete="off"></div>
-<div id="categories" class="categories" aria-label="Фильтры мест"></div><p id="results" class="result" aria-live="polite"></p>
-<div id="cards" class="cards"></div><button id="places-more" type="button" class="button dark-outline">Показать ещё места</button>
 </section>
 <section id="map" class="map-section">
 <div class="wrap content"><div class="head"><p class="eyebrow">Карты</p><h2>Все остановки на одной карте</h2><p>Цвет показывает тип места. Точки показывают остановки, не нарисованный маршрут. У примерных ориентиров нет кнопки точного маршрута.</p></div>

@@ -40,3 +40,33 @@ dialog{border:none;border-radius:20px;max-width:min(610px,calc(100% - 1.35rem));
 .episode-thumb--sheet{background-repeat:no-repeat}
 .episode-card__links,.episode-card details{margin-top:.65rem}
 .episode-platforms a:focus-visible,.episode-card a:focus-visible,.episode-card summary:focus-visible{outline:2px solid #087c78;outline-offset:3px}
+
+/* Editorial travel notes: the place is readable before a map or a video. */
+html{scroll-padding-top:5rem}.hero-label{color:#d9ebe4}.stories-section{--story-paper:#fffaf0;--story-border:#dfe6dc;--story-ink:#193f3a}
+.stories-section .head{margin-bottom:1.15rem}.stories-section .head h2{color:#134740}
+.story-filters{margin-bottom:1rem}
+.story-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:1.15rem}
+.place-story{border:1px solid var(--story-border,#dfe6dc);border-radius:24px;padding:clamp(1rem,3vw,2.1rem);background:var(--story-paper,#fffaf0);color:var(--story-ink,#193f3a);min-width:0;scroll-margin-top:1rem}
+.story-header{margin-bottom:1.05rem}
+.story-header h3,.story-header h1,.story-header h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.55rem,4vw,2.75rem);letter-spacing:-.025em;line-height:1.08;color:#163d34;margin:.2rem 0 .4rem;overflow-wrap:anywhere}
+.story-visit,.story-source,.story-footer .story-atlas,.story-photo figcaption{font-size:.875rem;color:#3d5d55}
+.story-narrative{display:grid;gap:1rem}.story-narrative.with-photo{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+.story-lead p,.story-route p{max-width:70ch;line-height:1.66;margin:0 0 .65rem}
+.story-lead p:last-child,.story-route p:last-child{margin-bottom:0}
+.story-orientation{border-left:3px solid #94b5a5;padding-left:.6rem;font-size:.95rem}
+.story-photo{margin:0}.story-photo img{width:100%;height:auto;max-height:250px;object-fit:contain;display:block;border-radius:12px;background:#e8eee5}.story-photo figcaption{margin:.35rem 0 0}
+.story-route{background:#edf4e9;border-radius:15px;margin-top:1.1rem;padding:1rem;overflow-wrap:anywhere}
+.story-route h4,.story-videos h4{margin:.05rem 0 .5rem;font-size:1.12rem}
+.story-own{border-left:3px solid #7fa998;padding-left:.65rem;margin-bottom:.75rem}
+.story-actions,.story-footer{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:.6rem}
+.story-actions a,.story-footer .button{min-height:44px;text-align:left;white-space:normal;max-width:100%}
+.story-source-link{color:#154c45;text-underline-offset:.18em}
+.story-highlights,.story-prices,.story-videos{margin-top:1rem}
+.story-prices summary,.story-video-more summary{cursor:pointer;font-weight:650;min-height:40px;padding:.45rem 0}
+.story-videos ul{padding:0;margin:.55rem 0;list-style:none}.story-videos li+li{margin-top:.7rem}.story-videos small{display:inline-block;color:#3d5d55}.story-videos li>strong{overflow-wrap:anywhere}
+.story-footer{margin-top:1.15rem;padding-top:.85rem;border-top:1px solid #dfe6dc}
+.story-back{margin:0 0 1rem}.story-back a{color:#154c45}.story-mode .hero,.story-mode .value,.story-mode #destinations,.story-mode #routes,.story-mode #episodes,.story-mode #map,.story-mode .stories-intro,.story-mode .story-filters,.story-mode #categories,.story-mode #results{display:none!important}.story-mode .stories-section{max-width:980px}
+.story-filters>*{min-width:0;max-width:100%}
+#detail-content:has(.place-story){display:block}#detail-content .place-story{border:0;border-radius:0}
+@media(max-width:640px){.story-narrative.with-photo{grid-template-columns:minmax(0,1fr)}.story-photo img{max-height:200px}.story-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}.story-filters input,.story-filters select{width:100%}.story-filters label{margin-top:.25rem}.story-feed{gap:.9rem}.place-story{border-radius:16px}}
+.story-transport-options{margin:.65rem 0}.story-transport-options dt{margin:.55rem 0 .1rem}.story-transport-options dd{margin:0 0 .55rem}
