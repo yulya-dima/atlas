@@ -16,7 +16,7 @@ const countries=['Таиланд','Россия','Азербайджан','Вь�
 const countrySub={'Таиланд':'Паттайя, Бангкок и острова','Россия':'Алтай, Байкал и Дальний Восток','Азербайджан':'Баку и Апшерон','Вьетнам':'Остров Фукуок','Китай':'Хэйхэ через Амур'};
 const countWord=(n,w)=>n+' '+w[(n%100>=11&&n%100<=14)?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
 function countryOptions(all='Все страны'){return '<option value="">'+all+'</option>'+countries.map(k=>'<option>'+k+'</option>').join('');}
-const countryCover={'Таиланд':'photos/plyazh-dzhomten.webp','Россия':real.find(r=>r.country==='Россия')?.photo,'Азербайджан':real.find(r=>r.country==='Азербайджан')?.photo,'Вьетнам':real.find(r=>r.country==='Вьетнам')?.photo,'Китай':real.find(r=>r.country==='Китай')?.photo};
+const countryCover={'Таиланд':'photos/country-thailand.webp','Россия':real.find(r=>r.country==='Россия')?.photo,'Азербайджан':real.find(r=>r.country==='Азербайджан')?.photo,'Вьетнам':real.find(r=>r.country==='Вьетнам')?.photo,'Китай':real.find(r=>r.country==='Китай')?.photo};
 const categories=['Все',...new Set(data.map(p=>p.category)),'Сохранённое'];
 let routeMode=real.length?'real':'ideas',routeKind='',routeCountry='',placeLimit=18;
 const norm=x=>String(x??'').normalize('NFC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
@@ -98,7 +98,7 @@ function pickCountry(c){
 }
 $('#country-covers').innerHTML=countries.map(c=>{
  const places=data.filter(p=>p.country===c).length, trips=real.filter(r=>r.country===c).length;
- return '<button class="country-cover" data-country="'+e(c)+'" type="button">'+(countryCover[c]?'<img src="'+e(countryCover[c])+'" alt="" loading="lazy">':'')+'<span><strong>'+e(c)+'</strong><small>'+e(countrySub[c])+'</small><small>'+countWord(places,['место','места','мест'])+' · '+countWord(trips,['поездка','поездки','поездок'])+'</small></span></button>';
+ return '<button class="country-cover" data-country="'+e(c)+'" type="button"><span class="country-cover__media">'+(countryCover[c]?'<img src="'+e(countryCover[c])+'" alt="" loading="lazy">':'')+'</span><span class="country-cover__caption"><strong>'+e(c)+'</strong><small>'+e(countrySub[c])+'</small><small>'+countWord(places,['место','места','мест'])+' · '+countWord(trips,['поездка','поездки','поездок'])+'</small></span></button>';
 }).join('');
 $('#route-country').addEventListener('change',ev=>{routeCountry=ev.target.value;routeKind='';showRoute();});
 $('#place-country').addEventListener('change',()=>{placeLimit=18;showCards();});
