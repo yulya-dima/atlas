@@ -3,8 +3,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://yulya-dima.github.io/atlas/guide/"><meta name="theme-color" content="#093439">
 <title>Наш путеводитель</title><meta name="description" content="Путеводитель по нашим поездкам: Таиланд, Россия, Азербайджан, Вьетнам и Китай. Остановки, карта, кадры и таймкоды.">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=editorial-1">
-<script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="app.js?v=editorial-1"></script>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=editorial-nav-1">
+<script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="app.js?v=editorial-nav-2"></script>
 </head><body>
 <a class="skip" href="#places">К статьям о местах</a>
 <header id="top" class="topbar"><div class="wrap top-inner">
@@ -20,11 +20,14 @@
 <div class="wrap value"><div><strong id="route-count">Поездки из наших выпусков</strong><span>из выпусков и автопутешествий</span></div><div><strong id="place-count">Места из наших поездок</strong><span>с заметками и советами</span></div><div><strong>Цены с датой</strong><span>что платили тогда, а не обещание тарифа сегодня</span></div></div>
 <section class="wrap content" id="destinations"><div class="head"><p class="eyebrow">Пять стран</p><h2>Куда едем?</h2><p>Выбери страну, чтобы читать о местах, где мы побывали.</p></div><div id="country-covers" class="country-covers"></div></section>
 <section class="wrap content stories-section" id="places">
-<nav id="story-back" class="story-back" aria-label="Вернуться к путеводителю" hidden><a href="./#places">← Все места путеводителя</a></nav>
-<div class="head stories-intro"><p class="eyebrow">Путевые заметки</p><h2>Где мы побывали</h2><p>О каждом месте рассказываем отдельно: что там запомнилось, как спланировать дорогу и в каком нашем выпуске это можно увидеть.</p></div>
-<div class="filters story-filters"><label for="place-country">Страна</label><select id="place-country"></select><label for="place-city">Город или район</label><select id="place-city"><option value="">Все города и районы</option></select><label for="search">Поиск по местам</label><input id="search" type="search" placeholder="Например, Джомтьен или Terminal 21" autocomplete="off"></div>
-<div id="categories" class="categories" aria-label="Темы статей"></div><p id="results" class="result" aria-live="polite"></p>
-<div id="cards" class="story-feed"></div><button id="places-more" type="button" class="button dark-outline">Читать ещё о местах</button>
+<nav id="story-back" class="story-back" aria-label="Вернуться к путеводителю" hidden><a href="./#place-list">← К списку мест</a></nav>
+<div class="head stories-intro"><p class="eyebrow">Путевые заметки</p><h2>Где мы побывали</h2><p>Начните с направления или темы. В полной статье рассказываем, что нам запомнилось и как спланировать дорогу, а в конце делимся видео.</p></div>
+<div class="place-discovery" id="place-discovery" aria-label="Оглавление по направлениям"></div>
+<div id="place-starters" class="place-starters" hidden></div>
+<div id="place-list" class="place-list-heading"><h3>Все места</h3><div id="place-list-controls" class="place-list-controls"></div></div>
+<div class="filters story-filters"><label class="place-search" for="search"><span>Поиск по местам</span><input id="search" type="search" placeholder="Например, Джомтьен или Terminal 21" autocomplete="off"></label><label for="place-country"><span>Страна</span><select id="place-country"></select></label><label for="place-city"><span>Город или район</span><select id="place-city"><option value="">Все города и районы</option></select></label><label for="place-category"><span>Тип места</span><select id="place-category"><option value="">Все типы</option></select></label></div>
+<p id="results" class="result" aria-live="polite"></p>
+<div id="cards" class="story-feed"></div><button id="places-more" type="button" class="button dark-outline">Показать ещё места</button>
 </section>
 <section class="wrap content" id="routes">
 <div class="head"><p class="eyebrow">Маршруты</p><h2>С чего начать</h2><p>«Наши поездки» показывают, куда мы ездили и в каком порядке. «Идеи на день» помогут составить свой план из мест, которые мы знаем.</p></div>
