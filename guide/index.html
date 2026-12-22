@@ -3,8 +3,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://yulya-dima.github.io/atlas/guide/"><meta name="theme-color" content="#093439">
 <title>Наш путеводитель</title><meta name="description" content="Путеводитель по нашим поездкам: Таиланд, Россия, Азербайджан, Вьетнам и Китай. Остановки, карта, кадры и таймкоды.">
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=readable-controls-1">
-<script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="app.js?v=readable-controls-1"></script>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=geo-1-readable-controls-1">
+<script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="geo-data.js?v=geo-1"></script><script defer src="app.js?v=geo-1"></script>
 </head><body>
 <a class="skip" href="#places">К статьям о местах</a>
 <header id="top" class="topbar"><div class="wrap top-inner">
@@ -25,7 +25,7 @@
 <div class="place-discovery" id="place-discovery" aria-label="Оглавление по направлениям"></div>
 <div id="place-starters" class="place-starters" hidden></div>
 <div id="place-list" class="place-list-heading"><h3>Все места</h3><div id="place-list-controls" class="place-list-controls"></div></div>
-<div class="filters story-filters"><label class="filter-field place-search" for="search"><span>Поиск по местам</span><input id="search" type="search" placeholder="Найти место" autocomplete="off"></label><label class="filter-field" for="place-country"><span>Страна</span><select id="place-country"></select></label><label class="filter-field" for="place-city"><span>Город или район</span><select id="place-city"><option value="">Все города и районы</option></select></label><label class="filter-field" for="place-category"><span>Тип места</span><select id="place-category"><option value="">Все типы</option></select></label></div>
+<div class="filters story-filters"><label class="filter-field place-search" for="search"><span>Поиск по местам</span><input id="search" type="search" placeholder="Найти место" autocomplete="off"></label><label class="filter-field" for="place-country"><span>Страна</span><select id="place-country"></select></label><label class="filter-field" for="place-region"><span>Регион</span><select id="place-region"><option value="">Все регионы</option></select></label><label class="filter-field" for="place-city"><span>Город, район или посёлок</span><select id="place-city"><option value="">Все населённые пункты</option></select></label><label class="filter-field" for="place-category"><span>Тип места</span><select id="place-category"><option value="">Все типы</option></select></label></div>
 <p id="results" class="result" aria-live="polite"></p>
 <div id="cards" class="story-feed"></div><button id="places-more" type="button" class="button dark-outline">Показать ещё места</button>
 </section>
@@ -42,8 +42,8 @@
 </section>
 <section id="map" class="map-section">
 <div class="wrap content"><div class="head"><p class="eyebrow">Карты</p><h2>Все остановки на одной карте</h2><p>Цвет показывает тип места. Точки показывают остановки, не нарисованный маршрут. У примерных ориентиров нет кнопки точного маршрута.</p></div>
-<div class="map-tools"><label class="filter-field" for="map-filter"><span>Показать на карте</span><select id="map-filter"></select></label><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/tuktuk/" target="_blank" rel="noopener">Посмотреть карту тук-туков</a></div>
-<div id="places-map" role="region" aria-label="Интерактивная карта остановок из выпусков"></div>
+<div class="filters map-geo-filters"><label class="filter-field" for="map-country"><span>Страна</span><select id="map-country"></select></label><label class="filter-field" for="map-region"><span>Регион</span><select id="map-region"></select></label><label class="filter-field" for="map-city"><span>Город, район или посёлок</span><select id="map-city"></select></label></div><div class="map-tools"><label class="filter-field" for="map-filter"><span>Показать на карте</span><select id="map-filter"></select></label><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/tuktuk/" target="_blank" rel="noopener">Посмотреть карту тук-туков</a></div>
+<p id="map-scope-status" class="result" aria-live="polite"></p><div id="places-map" role="region" aria-label="Интерактивная карта остановок из выпусков"></div>
 <p class="map-note">Картографическая подложка: OpenStreetMap. Если она не загрузится, остановки и навигация всё равно доступны в карточках.</p>
 </div></section>
 </main>

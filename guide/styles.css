@@ -133,3 +133,13 @@ html{scroll-padding-top:5rem}.hero-label{color:#d9ebe4}.stories-section{--story-
  .filters.story-filters,.route-controls .filters.route-filters,.filters.episode-filters{grid-template-columns:minmax(0,1fr)}
  .place-list-controls{width:100%;gap:.4rem}
 }
+
+/* Географические фильтры: на узком экране у каждого поля вся ширина. */
+.filters.story-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.filters.story-filters .place-search{grid-column:1/-1}
+@media(max-width:768px){.filters.story-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters.story-filters .filter-field:last-child{grid-column:auto}}
+@media(max-width:360px){.filters.story-filters{grid-template-columns:minmax(0,1fr)}}
+
+.filters.map-geo-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem .8rem;margin:0 0 .75rem;max-width:none;width:100%}
+.map-geo-filters select{display:block;width:100%;margin:0;min-height:44px}
+@media(max-width:600px){.filters.map-geo-filters{grid-template-columns:minmax(0,1fr)}}
