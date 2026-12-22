@@ -10,7 +10,40 @@ const ideas=[
 const $=s=>document.querySelector(s);
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const external=(href,label,classes='button dark-outline')=>'<a class="'+e(classes)+'" target="_blank" rel="noopener noreferrer" href="'+e(href)+'">'+e(label)+'</a>';
-const real=window.PATTAYA_ROUTES||[], episodes=window.PATTAYA_EPISODES||[];
+const real=window.PATTAYA_ROUTES||[];
+const episodePlatforms={youtube:{label:'YouTube',hosts:['www.youtube.com','youtube.com','youtu.be']},rutube:{label:'RUTUBE',hosts:['rutube.ru','www.rutube.ru']},vk:{label:'VK Видео',hosts:['vkvideo.ru','www.vkvideo.ru','vk.com','www.vk.com']}};
+const episodes=window.ATLAS_EPISODES||(window.PATTAYA_EPISODES||[]).map(v=>({...v,playlists:[v.season],links:{rutube:'https://rutube.ru/video/'+v.id+'/'},chapterSource:'rutube'}));
+function episodePlatformURL(platform,raw){
+ try{const u=new URL(raw);return u.protocol==='https:'&&episodePlatforms[platform]?.hosts.includes(u.hostname)?u:null;}catch{return null;}
+}
+function rutubeVideoKey(raw){
+ const u=episodePlatformURL('rutube',raw);
+ return u?.pathname.match(/^\/video\/([a-f0-9]{32})\/?$/i)?.[1]?.toLowerCase();
+}
+const episodeByRutube=new Map(episodes.map(v=>[rutubeVideoKey(v.links?.rutube),v]).filter(([id])=>id));
+function routeReleaseLinks(route){
+ const matched=episodeByRutube.get(rutubeVideoKey(route.video));
+ const youtube=episodePlatformURL('youtube',matched?.links?.youtube);
+ return youtube?external(youtube.href,'Смотреть весь выпуск · YouTube','button filled')+external(route.video,'RUTUBE'):external(route.video,'Смотреть весь выпуск','button filled');
+}
+function episodeChapterURL(platform,raw,seconds){
+ const u=episodePlatformURL(platform,raw);
+ if(!u||!Number.isInteger(seconds)||seconds<0)return null;
+ if(seconds)u.searchParams.set('t',platform==='rutube'?String(seconds):seconds+'s');
+ return u.href;
+}
+function episodeThumb(v){
+ const thumb=v.thumbnail;
+ if(thumb&&typeof thumb==='object'){
+  const {src,x,y,cols,rows}=thumb;
+  if(/^photos\/episode-sheet-\d+\.webp$/.test(src)&&[x,y,cols,rows].every(Number.isInteger)&&cols>0&&rows>0&&x>=0&&y>=0&&x<cols&&y<rows){
+   const style='background-image:url('+src+');background-size:'+cols*100+'% '+rows*100+'%;background-position:'+(cols>1?x*100/(cols-1):0)+'% '+(rows>1?y*100/(rows-1):0)+'%';
+   return '<span class="episode-thumb episode-thumb--sheet" aria-hidden="true" style="'+e(style)+'"></span>';
+  }
+ }
+ const src=typeof thumb==='string'&&(/^(?:photos\/episode-[a-zA-Z0-9_-]+\.webp|https:\/\/pic\.rtbcdn\.ru\/video\/[a-zA-Z0-9_/.%~-]+)$/.test(thumb))?thumb:null;
+ return '<span class="episode-thumb" aria-hidden="true">'+(src?'<img src="'+e(src)+'" alt="" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'')+'</span>';
+}
 const routes=[...ideas,...real];
 const countries=['Таиланд','Россия','Азербайджан','Вьетнам','Китай'];
 const countrySub={'Таиланд':'Паттайя, Бангкок и острова','Россия':'Алтай, Байкал и Дальний Восток','Азербайджан':'Баку и Апшерон','Вьетнам':'Остров Фукуок','Китай':'Хэйхэ через Амур'};
@@ -21,7 +54,6 @@ const categories=['Все',...new Set(data.map(p=>p.category)),'Сохранён
 let routeMode=real.length?'real':'ideas',routeKind='',routeCountry='',placeLimit=18;
 const norm=x=>String(x??'').normalize('NFC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
 const stamp=secs=>[Math.floor(secs/60),String(secs%60).padStart(2,'0')].join(':');
-const episodeLink=(id,t)=>'https://rutube.ru/video/'+id+'/'+(t?'?t='+t:'');
 const matches=(q,s)=>norm(q).split(/\s+/).every(w=>norm(s).includes(w));
 let category='Все', selectedRoute='sea';
 let previousFocus=null,current=null;
@@ -54,7 +86,7 @@ function showRoute(id=selectedRoute){
  $('#route-tabs').innerHTML=ideas.map(t=>'<button type="button" id="route-'+e(t.id)+'" role="tab" data-route="'+e(t.id)+'" aria-controls="route-panel" aria-selected="'+(t.id===id)+'">'+e(t.tab)+'</button>').join('');
  const panel=$('#route-panel');if(routeMode==='real'){
   panel.removeAttribute('aria-labelledby');panel.setAttribute('role','region');panel.setAttribute('aria-label','Выбранная поездка');
-  panel.innerHTML='<div>'+(route.photo?'<img class="route-cover" src="'+e(route.photo)+'" alt="Обложка нашего выпуска" decoding="async">':'')+'<p class="eyebrow">'+e([route.country,route.kind,route.season].filter(Boolean).join(' · '))+'</p><h3>'+e(route.title)+'</h3><div class="detail-actions">'+external(route.video,'Смотреть весь выпуск','button filled')+(route.stops.some(([s])=>Number.isFinite(byId[s]?.lat)&&Number.isFinite(byId[s]?.lng))?'<button class="button dark-outline" type="button" data-route-map="'+e(route.id)+'">Остановки на карте</button>':'')+'</div></div><div>'+(route.stops.length?'<h4>Остановки в порядке выпуска</h4><ol class="stops">'+route.stops.map(([s,t,n],i)=>'<li class="stop"><button type="button" data-open="'+e(s)+'"><span class="step">'+(i+1)+'</span><span><strong>'+e(byId[s]?.name||t)+'</strong><small>Открыть место</small></span></button>'+(Number.isInteger(n)?external(route.video+(n?'?t='+n:''),'Видео · '+stamp(n)):'')+'</li>').join('')+'</ol>':'')+(route.moments.length?'<h4>Что посмотреть в выпуске</h4><ul class="moment-list">'+route.moments.map(([n,v])=>'<li>'+external(route.video+(n?'?t='+n:''),stamp(n)+' · '+v)+'</li>').join('')+'</ul>':'')+(!route.stops.length&&!route.moments.length?'<p>Подробности поездки в видео. Точки на карту не добавлены, пока не сверены.</p>':'')+'</div>';
+  panel.innerHTML='<div>'+(route.photo?'<img class="route-cover" src="'+e(route.photo)+'" alt="Обложка нашего выпуска" decoding="async">':'')+'<p class="eyebrow">'+e([route.country,route.kind,route.season].filter(Boolean).join(' · '))+'</p><h3>'+e(route.title)+'</h3><div class="detail-actions">'+routeReleaseLinks(route)+(route.stops.some(([s])=>Number.isFinite(byId[s]?.lat)&&Number.isFinite(byId[s]?.lng))?'<button class="button dark-outline" type="button" data-route-map="'+e(route.id)+'">Остановки на карте</button>':'')+'</div></div><div>'+(route.stops.length?'<h4>Остановки в порядке выпуска</h4><ol class="stops">'+route.stops.map(([s,t,n],i)=>'<li class="stop"><button type="button" data-open="'+e(s)+'"><span class="step">'+(i+1)+'</span><span><strong>'+e(byId[s]?.name||t)+'</strong><small>Открыть место</small></span></button>'+(Number.isInteger(n)?external(route.video+(n?'?t='+n:''),'Видео · '+stamp(n)):'')+'</li>').join('')+'</ol>':'')+(route.moments.length?'<h4>Что посмотреть в выпуске</h4><ul class="moment-list">'+route.moments.map(([n,v])=>'<li>'+external(route.video+(n?'?t='+n:''),stamp(n)+' · '+v)+'</li>').join('')+'</ul>':'')+(!route.stops.length&&!route.moments.length?'<p>Подробности поездки в видео. Точки на карту не добавлены, пока не сверены.</p>':'')+'</div>';
   return;
  }
  panel.removeAttribute('aria-label');panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','route-'+route.id);
@@ -91,7 +123,7 @@ $('#route-tabs').addEventListener('keydown',ev=>{
 for(const qs of ['#route-country','#place-country','#episode-country'])$(qs).innerHTML=countryOptions();
 function pickCountry(c){
  routeMode='real';routeCountry=c;routeKind='';selectedRoute='';
- $('#route-country').value=c;$('#place-country').value=c;$('#episode-country').value=c;
+ $('#route-country').value=c;$('#place-country').value=c;$('#episode-country').value=c;$('#episode-season').value='';
  category='Все';placeLimit=18;episodeLimit=12;syncSeasons();showRoute();showCards();showEpisodes();
  $('#map-filter').value='country:'+c;if(map)renderMap();
  $('#routes').scrollIntoView();$('#route-country').focus({preventScroll:true});
@@ -103,26 +135,38 @@ $('#country-covers').innerHTML=countries.map(c=>{
 $('#route-country').addEventListener('change',ev=>{routeCountry=ev.target.value;routeKind='';showRoute();});
 $('#place-country').addEventListener('change',()=>{placeLimit=18;showCards();});
 $('#places-more').addEventListener('click',()=>{placeLimit+=18;showCards();});
-document.addEventListener('error',ev=>{const img=ev.target;if(img instanceof HTMLImageElement&&img.closest('.card,.detail-img,.country-cover,.route-panel'))img.hidden=true;},true);
+document.addEventListener('error',ev=>{const img=ev.target;if(img instanceof HTMLImageElement&&img.closest('.card,.detail-img,.country-cover,.route-panel,.episode-thumb'))img.hidden=true;},true);
 $('#route-kind').addEventListener('change',ev=>{routeKind=ev.target.value;showRoute();});
 $('#route-select').addEventListener('change',ev=>showRoute(ev.target.value));
 $('#route-count').textContent=countWord(real.length,['маршрут','маршрута','маршрутов']);
 let episodeLimit=12;
+function episodeChapterGroups(v){
+ return (v.chapterSets||[{source:v.chapterSource,chapters:v.chapters}]).map(({source,chapters})=>{
+   const href=v.links?.[source];
+   return {source,href,chapters:(chapters||[]).filter(([t])=>episodeChapterURL(source,href,t))};
+ }).filter(g=>g.chapters.length);
+}
 function showEpisodes(){
- const query=$('#episode-search').value, season=$('#episode-season').value,country=$('#episode-country').value;
- const found=episodes.filter(v=>(!country||v.countries.includes(country))&&(!season||season===v.season)&&matches(query,v.title+' '+v.chapters.map(r=>r[1]).join(' ')));
+ const query=$('#episode-search').value, playlist=$('#episode-season').value,country=$('#episode-country').value;
+ const found=episodes.filter(v=>(!country||v.countries.includes(country))&&(!playlist||v.playlists.includes(playlist))&&matches(query,v.title+' '+episodeChapterGroups(v).flatMap(g=>g.chapters.map(r=>r[1])).join(' ')));
  $('#episode-results').textContent='Найдено: '+found.length+' из '+episodes.length+' выпусков';
  $('#episode-list').innerHTML=found.slice(0,episodeLimit).map(v=>{
-   const chapters=query?v.chapters.filter(r=>matches(query,r[1])):v.chapters;
-   return '<article class="episode-card"><p class="eyebrow">'+e(v.season)+' · '+stamp(v.duration)+'</p><h3>'+e(v.title)+'</h3><p>'+external(episodeLink(v.id),'Смотреть выпуск','button filled')+'</p>'+
-    (v.chapters.length?'<details'+(query&&chapters.length?' open':'')+'><summary>Таймкоды ('+v.chapters.length+')</summary><ul class="moment-list">'+(chapters.length?chapters:v.chapters).map(([t,n])=>'<li>'+external(episodeLink(v.id,t),stamp(t)+' · '+n)+'</li>').join('')+'</ul></details>':'')+'</article>';
+   const platforms=Object.keys(episodePlatforms).map(k=>[k,episodePlatformURL(k,v.links?.[k])]).filter(([,u])=>u);
+   const chapterGroups=episodeChapterGroups(v);
+   return '<article class="episode-card"><div class="episode-card__top"><h3>'+e(v.title)+'</h3>'+episodeThumb(v)+'</div>'+
+    (platforms.length?'<div class="episode-card__links" role="group" aria-label="Где смотреть выпуск">'+platforms.map(([k,u],i)=>'<a class="button '+(i?'dark-outline':'filled')+'" href="'+e(u.href)+'" target="_blank" rel="noopener noreferrer" aria-label="'+e('Смотреть «'+v.title+'» на '+episodePlatforms[k].label)+'">'+e(episodePlatforms[k].label)+'</a>').join('')+'</div>':'')+
+    chapterGroups.map(({source,href,chapters})=>{
+     const matched=query?chapters.filter(r=>matches(query,r[1])):[];
+     return '<details'+(matched.length?' open':'')+'><summary>Таймкоды ('+chapters.length+') · '+e(episodePlatforms[source].label)+'</summary><ul class="moment-list">'+(matched.length?matched:chapters).map(([t,n])=>'<li>'+external(episodeChapterURL(source,href,t),stamp(t)+' · '+n)+'</li>').join('')+'</ul></details>';
+    }).join('')+'</article>';
  }).join('');
  $('#episode-more').hidden=found.length<=episodeLimit;
 }
 function syncSeasons(){
- const c=$('#episode-country').value;
- const options=[...new Set(episodes.filter(v=>!c||v.countries.includes(c)).map(v=>v.season))];
+ const c=$('#episode-country').value, selected=$('#episode-season').value;
+ const options=[...new Set(episodes.filter(v=>!c||v.countries.includes(c)).flatMap(v=>v.playlists))];
  $('#episode-season').innerHTML='<option value="">Все плейлисты</option>'+options.map(y=>'<option>'+e(y)+'</option>').join('');
+ if(options.includes(selected))$('#episode-season').value=selected;
 }
 syncSeasons();
 $('#episode-country').addEventListener('change',()=>{episodeLimit=12;syncSeasons();showEpisodes();});

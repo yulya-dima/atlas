@@ -28,3 +28,15 @@ dialog{border:none;border-radius:20px;max-width:min(610px,calc(100% - 1.35rem));
 #places-more{margin-top:1rem}
 @media(min-width:641px) and (max-width:950px){.country-covers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.country-covers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.episode-platforms,.episode-card__links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.episode-platforms{margin:.75rem 0 1rem}
+.episode-platforms .button,.episode-card__links .button{min-height:44px;padding:.46rem .8rem;font-size:.875rem}
+.episode-card__top{display:grid;grid-template-columns:minmax(0,1fr) clamp(5rem,27%,9rem);gap:.65rem;align-items:start}
+.episode-card__top h3{margin:0;line-height:1.28}
+.episode-thumb{position:relative;display:block;width:100%;aspect-ratio:16 / 9;overflow:hidden;border-radius:8px;background:#d6e8e5}
+.episode-thumb:not(.episode-thumb--sheet)::before{content:"";position:absolute;inset:calc(50% - .45rem) auto auto calc(50% - .22rem);border-top:.45rem solid transparent;border-bottom:.45rem solid transparent;border-left:.65rem solid #346760}
+.episode-thumb img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#d6e8e5}
+.episode-thumb--sheet{background-repeat:no-repeat}
+.episode-card__links,.episode-card details{margin-top:.65rem}
+.episode-platforms a:focus-visible,.episode-card a:focus-visible,.episode-card summary:focus-visible{outline:2px solid #087c78;outline-offset:3px}
