@@ -362,7 +362,7 @@ function renderStory(p,{single=false,dialog=false}={}){
  (s.accessOptions?.length?'<dl class="story-transport-options">'+s.accessOptions.map(([label,detail])=>'<dt><strong>'+e(label)+'</strong></dt><dd><p>'+e(detail)+'</p></dd>').join('')+'</dl>':'<p>'+e(s.access||tripNotes[mode]||tripNotes.area)+'</p>')+
  (s.address&&!s.private&&!s.restricted?'<p class="story-address"><strong>Публичный адрес:</strong> '+e(s.address)+'</p>':'')+
  (travel?'<div class="story-actions">'+travel+'</div>':'')+
- (s.src?'<p class="story-source">'+[[s.source,s.src],...(s.extraSources||[])].map(([label,url])=>external(url,label,'story-source-link')).join(' · ')+' · сверено 22 декабря 2026</p>':'')+'</div>';
+ (s.src?'<p class="story-source">'+[[s.source,s.src],...(s.extraSources||[])].map(([label,url])=>external(url,label,'story-source-link')).join(' · ')+' · сверено '+e(s.verifiedDate||'22 декабря 2026')+'</p>':'')+'</div>';
  const routeBody=mode==='archive'&&s.restricted?'':blocks;
  const healthPrice=s.prices?.length?'<details class="story-prices"><summary>Цены, которые мы записали ('+s.prices.length+')</summary><p>Из прежних поездок, не действующий прайс.</p><ul>'+s.prices.map(v=>'<li>'+e(v)+'</li>').join('')+'</ul></details>':'';
  const videoLinks=(vv,vk)=>{

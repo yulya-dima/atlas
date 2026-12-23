@@ -22,7 +22,7 @@ test('published entrypoints still parse and have all two hero anchor targets', (
 
 test('same market has one card, both clips and separately sourced prices; both URL forms survive', () => {
   const p=by('rynok-meklong');
-  assert.equal(places.length,736);
+  assert.equal(places.length,737);
   assert.equal(by('rynok-na-relsah-mekhlong'),undefined);
   assert(p.старые_якоря.includes('rynok-na-relsah-mekhlong'));
   assert.equal(p.город,'Самутсонгкхрам');
