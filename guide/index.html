@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="styles.css?v=geo-1-readable-controls-1">
 <script defer src="vendor/leaflet.js"></script><script defer src="places.js?v=editorial-1"></script><script defer src="season-data.js"></script><script defer src="episode-catalog.js?v=1"></script><script defer src="place-stories.js?v=1"></script><script defer src="geo-data.js?v=geo-1"></script><script defer src="app.js?v=geo-1"></script>
 <script>if(!location.hash&&(!location.search||/^\?v=[^&]+$/.test(location.search)))location.replace("rubrics.html");</script>
-</head><body>
+<script defer src="metrics.js"></script></head><body>
 <a class="skip" href="#places">К статьям о местах</a>
 <header id="top" class="topbar"><div class="wrap top-inner">
 <a class="brand" href="#top"><span class="emblem" aria-hidden="true">🌊</span><span>Наш путеводитель<small>Наши заметки из поездок</small></span></a>
@@ -48,7 +48,7 @@
 <p class="map-note">Картографическая подложка: OpenStreetMap. Если она не загрузится, остановки и навигация всё равно доступны в карточках.</p>
 </div></section>
 </main>
-<footer><div class="wrap footer-inner"><div><strong>Наш путеводитель</strong><p>Маршруты из наших выпусков и места на карте.</p></div><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/" target="_blank" rel="noopener">Все места в Atlas</a></div></footer>
+<footer><div class="wrap footer-inner"><div><strong>Наш путеводитель</strong><p>Маршруты из наших выпусков и места на карте.</p><div class="guide-visit-counter" aria-label="Посещений сегодня" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.5;color:inherit;opacity:.72;margin-top:12px"><span>Посещения сегодня</span><a href="https://metrika.yandex.ru/stat/?id=115402571&amp;from=informer" target="_blank" rel="nofollow noopener noreferrer" aria-label="Яндекс Метрика: визиты за сегодня"><img src="https://informer.yandex.ru/informer/115402571/1_0_EFEFEFFF_EFEFEFFF_0_visits" width="80" height="15" loading="lazy" decoding="async" style="border:0;vertical-align:middle" alt="Статистика визитов" title="Яндекс Метрика: визиты за сегодня" onerror="this.closest('.guide-visit-counter').hidden=true;this.closest('.guide-visit-counter').style.display='none'"></a></div></div><a class="button dark-outline" href="https://yulya-dima.github.io/atlas/" target="_blank" rel="noopener">Все места в Atlas</a></div></footer>
 <dialog id="detail" aria-labelledby="detail-title"><div class="detail-body"><button class="close" type="button" aria-label="Закрыть карточку">×</button><div id="detail-content"></div></div></dialog>
 <noscript><div class="wrap">Чтобы открыть карточки и интерактивную карту, включите JavaScript. <a href="https://yulya-dima.github.io/atlas/g/pattayya.html">Открыть полный Атлас Паттайи</a>.</div></noscript>
 </body></html>
