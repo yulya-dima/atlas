@@ -124,10 +124,10 @@ async function main(){
       await until(()=>b.eval(ready+' && location.pathname==='+JSON.stringify(targetUrl.pathname)),'page '+rel);
     };
 
-    // New homepage, same underlying 737 records and geographic grouping.
+    // New homepage, same underlying 739 records and geographic grouping.
     await nav('guide/','guide/rubrics.html');
     await until(()=>b.eval("document.querySelector('#contents .rubric') && typeof PLACES!=='undefined'"),'rubric page');
-    assert(await b.eval("PLACES.length===737 && document.querySelector('#country').value==='Таиланд' && document.querySelector('#region').value==='Чонбури' && document.querySelector('#city').value==='Паттайя'"));
+    assert(await b.eval("PLACES.length===739 && document.querySelector('#country').value==='Таиланд' && document.querySelector('#region').value==='Чонбури' && document.querySelector('#city').value==='Паттайя'"));
     assert(await b.eval("document.documentElement.scrollWidth <= innerWidth+2 && !!document.querySelector('[data-rubric=food]')"));
     await b.eval("document.querySelector('[data-rubric=how]').click()");
     assert(await b.eval("document.querySelector('#reading').textContent.includes('Цены указаны на дату нашей съёмки. Входы, адреса и расписание транспорта перед поездкой лучше проверить.') && !document.querySelector('#reading').textContent.includes('Пустые тематические рубрики')"));
@@ -156,7 +156,7 @@ async function main(){
     assert(await b.eval("document.body.textContent.includes('333/99 Moo 9') && document.body.textContent.includes('Beach Road') && !!document.querySelector('a[href*=\"centralpattana.co.th\"]')"));
     await nav('guide/?view=classic#routes');
     await until(()=>b.eval("document.querySelector('#route-select').options.length>1"),'existing route catalog');
-    console.log('PASS 390/1280; 737 places; 3-level geography; how-to text; restaurant detail, map/video; China 12 (Heihe 11 + international ferry); private/restricted; legacy story and routes.');
+    console.log('PASS 390/1280; 739 places; 3-level geography; how-to text; restaurant detail, map/video; China 12 (Heihe 11 + international ferry); private/restricted; legacy story and routes.');
   } finally {
     if(b){try{await b.send('Browser.close');}catch(_){} b.ws.close(); await sleep(600);}
     if(child && child.exitCode===null){child.kill();await sleep(600);}

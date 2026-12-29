@@ -35,6 +35,10 @@
   for(const id of ids)O[id]=Object.freeze({region,locality,sources:Object.freeze(sources),memo});
  }
  use(['aeroport-vladivostoka'],'Приморский край','Артём',[docs.airportVVO],'Аэропорт обслуживает Владивосток, официальный адрес в Артёме.');
+ use(['rynok-s-mayakom'],'Чонбури','Паттайя · Джомтьен',['https://www.xn--l3cb2cwa9ac.com/eastern/chonburi/kikey-plaza/','https://rutube.ru/video/e4d96ce648fa964a4a4aa8151741b407/?t=471'],'Ориентир у маяка: входы Яй Мак и Kikey Plaza не объединены.');
+ use(['tropikal-garden'],'Чонбури','Паттайя · Пратамнак',['https://siamoriental.net/projects/siam-oriental-tropical-garden/'],'Официальный проект на Пратамнаке; точка только ориентир.');
+ use(['kin-kab-kia-thepprasit'],'Чонбури','Паттайя · Теппразит',['https://www.wongnai.com/restaurants/1944540TT-kin-kab-kia','https://guidepattaya.com/company/kinkabkia'],'Подтверждён адрес ресторана; числовая координата не подтверждена.');
+ use(['bugrinskiy-most'],'Новосибирская область','Новосибирск',['https://old.novo-sibirsk.ru/dep/info/news/473634/'],'Координата мостового объекта; ориентир без маршрута/парковки.');
  use(['aeroport-tolmachevo'],'Новосибирская область','Обь',[docs.airportOVB],'Аэропорт обслуживает Новосибирск, официальный адрес в городе Обь.');
  use(['aeroport-suvarnabhumi'],'Самутпракан','Банг-Пхли',[docs.airportBKK],'Аэропорт обслуживает Бангкок, но находится в районе Банг-Пхли провинции Самутпракан.');
  use(['kafe-eldorado'],'Хабаровский край','Бикинский округ',['https://rutube.ru/video/298eed74f8c64d5328bd952fa60c98dd/?t=1180','https://yandex.com/maps/136027/verkhny-pereval/search/%D0%93%D0%B4%D0%B5%20%D0%BF%D0%BE%D0%B5%D1%81%D1%82%D1%8C/','https://restaurantguru.ru/Eldorado-Bikin'],'Кафе у Бикина, А-370; название трассы на Владивосток не означает нахождение в городе.');

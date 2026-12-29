@@ -128,7 +128,7 @@ async function main(){
     const mapVisible="document.body.dataset.tab==='map' && getComputedStyle(document.querySelector('.side')).display!=='none'";
     const card="document.querySelector('#card')";
     await nav('');
-    await until(()=>b.eval("document.querySelector('#draftinfo').textContent.includes('736')"),'index rendered');
+    await until(()=>b.eval("document.querySelector('#draftinfo').textContent.includes('739')"),'index rendered');
     assert(await b.eval("document.querySelector('#findPlace').click(); document.activeElement.id==='q'"));
     assert(await b.eval("location.hash==='#q' && !!document.querySelector('#tools') && !!document.querySelector('#plates')"));
     for(const [q,slug] of [['Jomtien','plyazh-dzhomten'],['Джомтьен','plyazh-dzhomten'],['Terminal 21','terminal-21'],['Терминл 21','terminal-21']]){
@@ -199,7 +199,7 @@ async function main(){
       await b.eval("document.querySelector('#clearvid').click()");
       assert.equal(await b.eval('location.hash'),'#all');
       await b.send('Page.reload',{ignoreCache:true});
-      await until(()=>b.eval("document.readyState==='complete' && !S.video && !S.nopt && filtered().length===736 && document.querySelectorAll('#list [data-i]').length===736"),'clear video survives reload');
+      await until(()=>b.eval("document.readyState==='complete' && !S.video && !S.nopt && filtered().length===739 && document.querySelectorAll('#list [data-i]').length===739"),'clear video survives reload');
       await b.eval("history.back()");
       await until(()=>b.eval("location.hash.startsWith('#v-E6TqqdQO0_U~') && S.video==='E6TqqdQO0_U'"),'browser Back restores episode scope and selection');
       console.log('PASS mobile video collection: missing-place chip, shared selection, clearing, reload and Back');
@@ -276,11 +276,11 @@ async function main(){
       await until(()=>b.eval("!!document.querySelector('#gmap.leaflet-container') && !!document.querySelector('.atlas-map-status')"),'standalone city map with local dependencies');
       await b.send('Emulation.setDeviceMetricsOverride',{width:1280,height:850,deviceScaleFactor:1,mobile:false});
       await nav('#v-E6TqqdQO0_U');
-      await until(()=>b.eval("S.video==='E6TqqdQO0_U' && document.querySelectorAll('#list [data-i]').length===24"),'desktop episode collection');
+      await until(()=>b.eval("S.video==='E6TqqdQO0_U' && document.querySelectorAll('#list [data-i]').length===23"),'desktop episode collection');
       assert(await b.eval("document.documentElement.scrollWidth <= innerWidth+2 && !!document.querySelector('#lmap.leaflet-container')"));
       await b.eval("document.querySelector('#clearvid').click()");
-      assert(await b.eval("location.hash==='#all' && document.querySelectorAll('#list [data-i]').length===736"));
-      console.log('PASS local map layer, tile outage feedback, city map and desktop list with 736 places');
+      assert(await b.eval("location.hash==='#all' && document.querySelectorAll('#list [data-i]').length===739"));
+      console.log('PASS local map layer, tile outage feedback, city map and desktop list with 739 places');
     }
   } finally {
     if(b){try{await b.send('Browser.close');}catch(_){} b.ws.close(); await sleep(600);}
